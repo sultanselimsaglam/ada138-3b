@@ -358,11 +358,31 @@ function meshBinalar(m, { sayac, katSay, kenarMat, turSira }) {
     }
     // bina aksları (bina yerel koordinatından dünyaya) + bina etiketi
     const bx0 = ox + h.bmn[0] * M, bx1 = ox + h.bmx[0] * M, by0 = oy + h.bmn[1] * M, by1 = oy + h.bmx[1] * M;
-    for (const [ad, p] of B.aks?.X || []) m.akslar.push({ yon: 'x', k: p * M + ox, ad, r: [by0, by1] });
-    for (const [ad, p] of B.aks?.Y || []) m.akslar.push({ yon: 'y', k: p * M + oy, ad, r: [bx0, bx1] });
-    const et = etiketSprite(B.ad, 2.4); et.position.set((bx0 + bx1) / 2, (by0 + by1) / 2, h.bmx[2] * M + 2.4); kok.add(et);
+    for (const [ad, p] of B.aks?.X || []) m.akslar.push({ yon: 'x', k: p * M + ox, ad, r: [by0, by1], bina: B.ad });
+    for (const [ad, p] of B.aks?.Y || []) m.akslar.push({ yon: 'y', k: p * M + oy, ad, r: [bx0, bx1], bina: B.ad });
     imlec += (h.bmx[0] - h.bmn[0]) * M + GAP;
   }
+}
+
+// ---------- tek seçimli bina: yalnız seçili binanın parçaları + aksları; kamera/makas aralığı/özet ona göre ----------
+let secilenBina = null;
+function binaKutu(k) { const b = new THREE.Box3(); for (const e of elemanlar) if (e.userData.kat === k) { if (!e.geometry.boundingBox) e.geometry.computeBoundingBox(); b.union(e.geometry.boundingBox); } return b.isEmpty() ? null : b; }
+function binaPaneli(m) {
+  $('katlar').innerHTML = m.binalar.map((b, i) => `<label class="sat"><input type="radio" name="bina" data-kat="${b.ad}"${i === 0 ? ' checked' : ''}><b>${b.ad}</b> <span style="color:var(--soluk)">${kot(b.kot[0])} → ${kot(b.kot[1])} · ${b.plan} m</span><span class="say">${b.parca.length}</span></label>`).join('');
+}
+function binaGecis() {
+  const k = document.querySelector('#katlar input:checked')?.dataset.kat; if (!k || k === secilenBina) return;
+  const ilk = secilenBina === null; secilenBina = k;
+  const b = model.binalar.find(x => x.ad === k), kt = b.parca.filter(p => CELIK_TURLER.includes(p.t));
+  $('ozet').innerHTML = `<table><tr><td>Bina</td><td><b>${b.ad}</b></td></tr><tr><td>Çelik parça</td><td>${kt.length}</td></tr><tr><td>Çelik ağırlık</td><td>${(kt.reduce((s, p) => s + p.k, 0) / 1000).toFixed(2)} t</td></tr>`
+    + `<tr><td>BA parça</td><td>${b.parca.length - kt.length}</td></tr><tr><td>Plan</td><td>${b.plan} m</td></tr><tr><td>Kot aralığı</td><td>${kot(b.kot[0])} … ${kot(b.kot[1])}</td></tr></table>`;
+  const bk = binaKutu(k); if (bk) kutu = bk;
+  document.querySelectorAll('#turler input[data-tur]').forEach(i => {   // tür sayıları ve satırlar seçili binaya göre
+    const n = elemanlar.filter(e => e.userData.tur === i.dataset.tur && e.userData.kat === k).length, sat = i.closest('.turSat');
+    const sy = i.closest('label')?.querySelector('.say'); if (sy) sy.textContent = n; if (sat) sat.style.display = n ? '' : 'none';
+  });
+  if (!ilk) tumunuKaldir();   // makas düzlemleri eski binaya göreydi
+  bak('3b');
 }
 
 function etiketSprite(metin, boy) {
@@ -487,14 +507,7 @@ function yukle(m) {
   }).join('');
   const V = (m.elemanlar || []).reduce((a, e) => a + (alan(e.poligon) - (e.bosluklar || []).reduce((s, h) => s + alan(h), 0)) * (e.ust - e.alt) - (e.acikliklar || []).reduce((s, o) => s + (o.s2 - o.s1) * (o.ust - o.alt) * (e.kalinlik || 0), 0), 0);
   $('ozet').innerHTML = `${(m.elemanlar || []).length} eleman · kaba beton ≈ ${V.toFixed(1)} m³<br>kot aralığı ${kot(kutu.min.z)} … ${kot(kutu.max.z)}`;
-  if (m.binalar?.length) {
-    const BIN = m.binalar, kt = b => b.parca.filter(p => CELIK_TURLER.includes(p.t));
-    const sat = (ad, f) => `<tr><td>${ad}</td>${BIN.map(b => `<td>${f(b)}</td>`).join('')}</tr>`;
-    $('ozet').innerHTML = `<table><tr><th></th>${BIN.map(b => `<th>${b.ad}</th>`).join('')}</tr>`
-      + sat('Çelik parça', b => kt(b).length) + sat('Çelik (t)', b => (kt(b).reduce((s, p) => s + p.k, 0) / 1000).toFixed(2))
-      + sat('BA parça', b => b.parca.length - kt(b).length) + sat('Plan (m)', b => b.plan)
-      + sat('En düşük kot', b => kot(b.kot[0])) + sat('En yüksek kot', b => kot(b.kot[1])) + '</table>';
-  }
+  if (m.binalar?.length) binaPaneli(m);
   const vs = m.varsayimlar || [];
   $('vars').innerHTML = vs.map(v => `<li>${typeof v === 'string' ? v : JSON.stringify(v)}</li>`).join('');
   $('varsDet').style.display = vs.length ? '' : 'none';
@@ -523,7 +536,8 @@ const alan = p => { let a = 0; for (let i = 0; i < p.length; i++) { const [x1, y
 
 function aksCiz(m) {
   aksGrup = new THREE.Group(); kok.add(aksGrup);
-  const z = kutu.min.z - 0.02, pay = 2.0, boy = Math.max(kutu.max.x - kutu.min.x, kutu.max.y - kutu.min.y) * 0.035;
+  const grupBina = {}, hedef = a => !a.bina ? aksGrup : (grupBina[a.bina] ||= (() => { const g = new THREE.Group(); g.userData.bina = a.bina; aksGrup.add(g); return g; })());
+  const z = kutu.min.z - 0.02, pay = 2.0, boy = Math.max(kutu.max.x - kutu.min.x, kutu.max.y - kutu.min.y) * 0.0175;
   const ciz1 = (a, kesik) => {
     const mat = kesik ? new THREE.LineDashedMaterial({ color: 0x888888, dashSize: 0.4, gapSize: 0.25 }) : new THREE.LineBasicMaterial({ color: 0x666666 });
     const r0 = a.r ? a.r[0] : null, r1 = a.r ? a.r[1] : null;
@@ -531,8 +545,8 @@ function aksCiz(m) {
       ? [[a.k, (r0 ?? kutu.min.y) - pay, z], [a.k, (r1 ?? kutu.max.y) + pay, z], [a.k, (r0 ?? kutu.min.y) - pay - boy * 0.7, z]]
       : [[(r0 ?? kutu.min.x) - pay, a.k, z], [(r1 ?? kutu.max.x) + pay, a.k, z], [(r0 ?? kutu.min.x) - pay - boy * 0.7, a.k, z]];
     const g = new THREE.BufferGeometry().setFromPoints([new THREE.Vector3(...p1), new THREE.Vector3(...p2)]);
-    const l = new THREE.Line(g, mat); if (kesik) l.computeLineDistances(); aksGrup.add(l);
-    const s = etiketSprite(a.ad, boy); s.position.set(...lp); aksGrup.add(s);
+    const l = new THREE.Line(g, mat); if (kesik) l.computeLineDistances(); hedef(a).add(l);
+    const s = etiketSprite(a.ad, boy); s.position.set(...lp); hedef(a).add(s);
   };
   (m.akslar || []).forEach(a => ciz1(a, false));
   (m.yardimci_akslar || []).forEach(a => ciz1(a, true));
@@ -540,6 +554,7 @@ function aksCiz(m) {
 }
 
 function gorunurluk() {
+  if (model?.binalar?.length) binaGecis();
   const turAcik = new Set([...document.querySelectorAll('#turler input:checked')].map(i => i.dataset.tur));
   const katAcik = new Set([...document.querySelectorAll('#katlar input:checked')].map(i => i.dataset.kat));
   for (const m of elemanlar) m.visible = turAcik.has(m.userData.tur) && katAcik.has(m.userData.kat ?? '—');
@@ -553,6 +568,7 @@ function gorunurluk() {
     mat.opacity = o; mat.depthWrite = !saydam; m.castShadow = o >= 0.5;
   }
   if (aksGrup) aksGrup.visible = $('aksGoster').checked;
+  if (aksGrup && secilenBina) aksGrup.children.forEach(g => { if (g.userData.bina) g.visible = g.userData.bina === secilenBina; });
   const yuvalar = new Set(makaslar.map(mk => mk.slot));
   for (const kp of KAPAKLAR) kp.visible = yuvalar.has(kp.userData.yuva) && turAcik.has(kp.userData.tur);
   gunes.castShadow = $('golge').checked; zeminGolge.visible = $('golge').checked;
@@ -694,7 +710,7 @@ function bak(g) {
   if (!kutu) return;
   const m = kutu.getCenter(new THREE.Vector3()), r = kutu.getSize(new THREE.Vector3()).length() * 0.75;
   const d = { '3b': [-0.9, -1.4, 0.9], ust: [0, -0.001, 1], on: [0, -1, 0.12], yan: [1, 0, 0.12] }[g];
-  kamera.position.set(m.x + d[0] * r * 1.05, m.y + d[1] * r * 1.05, m.z + d[2] * r * 1.05);
+  kamera.position.set(m.x + d[0] * r * 1.4, m.y + d[1] * r * 1.4, m.z + d[2] * r * 1.4);
   kontrol.target.copy(m); kontrol.update();
 }
 document.querySelectorAll('[data-g]').forEach(b => b.onclick = () => bak(b.dataset.g));
@@ -816,6 +832,7 @@ addEventListener('resize', () => { kamera.aspect = innerWidth / innerHeight; kam
 const gomulu = $('model-veri').textContent.trim();
 if (gomulu && !gomulu.startsWith('/*')) { try { yukle(JSON.parse(gomulu)); } catch (e) { console.error(e); $('bos').style.display = 'flex'; } }
 else $('bos').style.display = 'flex';
+{ const hb = location.hash.match(/bina=([^&]+)/)?.[1]; if (hb) { const r = [...document.querySelectorAll('#katlar input')].find(i => i.dataset.kat === decodeURIComponent(hb)); if (r) { r.checked = true; gorunurluk(); } } }   // #bina=3+1 (deneme / bağlantı)
 // URL ile makas (deneme / bağlantı paylaşımı): #mk=y:4.2,z:3.5:1  (eksen:değer[:1 = ters])
 for (const s of (location.hash.match(/mk=([^&]+)/)?.[1] || '').split(',').filter(Boolean)) {
   const [ad, v, t] = s.split(':'); if (!kutu || !EKSEN[ad] || makaslar.length >= MAKS) continue;
