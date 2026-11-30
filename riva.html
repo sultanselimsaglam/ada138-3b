@@ -537,7 +537,7 @@ const alan = p => { let a = 0; for (let i = 0; i < p.length; i++) { const [x1, y
 function aksCiz(m) {
   aksGrup = new THREE.Group(); kok.add(aksGrup);
   const grupBina = {}, hedef = a => !a.bina ? aksGrup : (grupBina[a.bina] ||= (() => { const g = new THREE.Group(); g.userData.bina = a.bina; aksGrup.add(g); return g; })());
-  const z = kutu.min.z - 0.02, pay = 2.0, boy = Math.max(kutu.max.x - kutu.min.x, kutu.max.y - kutu.min.y) * 0.0175;
+  const z = kutu.min.z - 0.02, pay = 2.0, boy = Math.max(kutu.max.x - kutu.min.x, kutu.max.y - kutu.min.y) * 0.009;
   const ciz1 = (a, kesik) => {
     const mat = kesik ? new THREE.LineDashedMaterial({ color: 0x888888, dashSize: 0.4, gapSize: 0.25 }) : new THREE.LineBasicMaterial({ color: 0x666666 });
     const r0 = a.r ? a.r[0] : null, r1 = a.r ? a.r[1] : null;
