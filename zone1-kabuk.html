@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-<title>Zone 1 v14 — Parametrik Bıçak Kesiği Meridyen &amp; Taralı Kesit Stüdyosu</title>
+<title>Zone 1 v15 — Parametrik Kabuk Stüdyosu (🔪 Mesnetten · 2 Nokta · ↕ Z Doğrultusu · 🕸 Çapraz Ör)</title>
 <style>
   :root {
     --panel: rgba(255, 255, 255, 0.93);
@@ -201,7 +201,7 @@
 </style>
 </head>
 <body>
-<div id="loading"><div class="spin"></div><div style="font-size:13px;">Zone 1 v14 — Düzgün Düşey Bıçak Kesiği Meridyen &amp; Taralı Kesit Motoru Yükleniyor...</div></div>
+<div id="loading"><div class="spin"></div><div style="font-size:13px;">Zone 1 v15 — Z Doğrultusu Meridyen &amp; Seçili Meridyenler Arası Çapraz Örgü Yükleniyor...</div></div>
 <div id="canvas-wrap"></div>
 
 <button id="toggle-panel-btn" title="Paneli Aç / Kapat">☰ Panel</button>
@@ -229,19 +229,27 @@
 
 <!-- ✏ Floating Parametric Vertical Knife-Slice Meridian & 3B Drawing Toolbar -->
 <div id="draw-bar">
-  <button class="d-btn param-on" id="dt-rad" onclick="setDrawTool('rad')" title="1 Tık: Seçtiğiniz düğümden (ör. makas birleşimi) ve mesnet merkezinden geçen pürüzsüz düşey bıçak kesiği meridyeni oluşturur!">🔪 Mesnetten Meridyen (1 Tık)</button>
-  <button class="d-btn" id="dt-mer" onclick="setDrawTool('mer')" title="2 Nokta (ör. mesnet + makas birleşimi): İkisinden geçen tek düşey bıçak düzleminde pürüzsüz meridyen oluşturur">🔪 2 Nokta Düşey Bıçak</button>
-  <button class="d-btn" id="dt-between" onclick="setDrawTool('between')" title="2 mevcut meridyen seç: arasını temizleyip mesnetten radyal N adet eşit pürüzsüz meridyen + çapraz örer!">⊞ Araya N Meridyen</button>
+  <button class="d-btn param-on" id="dt-rad" onclick="setDrawTool('rad')" title="1. Seçenek — 1 Tık: Mesnet merkezinden ve seçtiğiniz düğümden geçen pürüzsüz düşey bıçak kesiği meridyeni">🔪 Mesnetten</button>
+  <button class="d-btn" id="dt-mer" onclick="setDrawTool('mer')" title="2. Seçenek — 2 Nokta: İki noktadan geçen tek düşey bıçak düzleminde pürüzsüz meridyen">🔪 2 Nokta</button>
+  <button class="d-btn" id="dt-zdir" onclick="setDrawTool('zdir')" title="3. Seçenek — Z Doğrultusunda Meridyen: Kabuğa dik en dik Z inişi (veya X-Z / Y-Z düşey kesiti; Q/E ile açı ince ayarı)">↕ Z Doğrultusu</button>
+  <span class="n-step" id="zdir-sub" style="display:none;" title="Z Doğrultusu Alt Modu (Q/E ile ±5° ince açı ayarı)">
+    <button id="zs-auto" style="width:auto;padding:0 5px;font-size:10.5px;background:rgba(2,132,199,0.2);color:var(--accent);" onclick="setZDirMode('auto')">Dik Z</button>
+    <button id="zs-xz"   style="width:auto;padding:0 5px;font-size:10.5px;" onclick="setZDirMode('xz')">X-Z</button>
+    <button id="zs-yz"   style="width:auto;padding:0 5px;font-size:10.5px;" onclick="setZDirMode('yz')">Y-Z</button>
+  </span>
+  <button class="d-btn" id="dt-between" onclick="setDrawTool('between')" title="2 meridyen seç: arasını temizleyip N adet eşit radyal meridyen yerleştirir">⊞ Araya N</button>
   <span class="n-step" title="İki meridyen arasına eklenecek meridyen sayısı (N)">
     <button onclick="stepBetweenN(-1)">−</button>
     <span id="between-n-val">3</span>
     <button onclick="stepBetweenN(1)">+</button>
   </span>
-  <button class="d-btn" id="dt-del" onclick="setDrawTool('del')" title="Mevcut meridyeni veya çubuğu tamamen sil (çaprazlarıyla birlikte)">✕ Sil</button>
+  <button class="d-btn" id="dt-weave" onclick="setDrawTool('weave')" title="Meridyen tasarımını bitirince seçtiğiniz 2 veya daha fazla meridyenin arasını halka + X-çaprazla eksiksiz tamamlar!">🕸 Çapraz Ör</button>
+  <button class="d-btn ok" id="dt-weave-go" style="display:none;" onclick="commitWeaveSelected()" title="Seçili meridyenler arasının çaprazlarını şimdi ör (Enter)">✓ Çaprazları Tamamla</button>
+  <button class="d-btn" id="dt-del" onclick="setDrawTool('del')" title="Mevcut veya yeni meridyeni tamamen sil">✕ Sil</button>
   <button class="d-btn" id="dt-line" onclick="setDrawTool('line')" title="Serbest 3B poliline (Enter / Boşluk / Sağ Tık ile bitir)">╱ Poliline</button>
   <button class="d-btn" id="dt-note" onclick="setDrawTool('note')" title="3B noktaya yazılı not bırak">✎ Not</button>
   <div class="sep"></div>
-  <button class="d-btn on" id="dt-reweave" onclick="toggleReweave()" title="Komşu meridyenlerle halka ve X-çapraz örgülerini otomatik yenile">⚡ Oto-Çapraz</button>
+  <button class="d-btn on" id="dt-reweave" onclick="toggleReweave()" title="Meridyen eklerken çaprazları anında ör (Kapatıp önce meridyenleri bitirip sonra 🕸 Çapraz Ör kullanabilirsiniz)">⚡ Oto-Çapraz</button>
   <button class="d-btn on" id="dt-delchain" onclick="toggleDelChain()" title="Silme aracında bağlı tüm meridyeni tek tıkta sil">⛓ Tüm Meridyen</button>
   <button class="d-btn on" id="dt-snap" onclick="toggleSnap()" title="Çelik düğüm ve orta noktalara manyetik yapışma">🧲 Yakala</button>
   <div class="sep"></div>
@@ -331,7 +339,7 @@
 
     <!-- TAB 3: KAMERA, İSTATİSTİK & TEMA -->
     <div class="sb-pane" id="pane-cam">
-      <div class="sec-title"><span>Zone 1 Özeti — v14</span><span style="color:#059669">13 PETAL</span></div>
+      <div class="sec-title"><span>Zone 1 Özeti — v15</span><span style="color:#059669">13 PETAL</span></div>
       <div class="stat-grid">
         <div class="stat-card"><div class="stat-lbl">Dış &amp; Yan Petaller</div><div class="stat-val" id="st-c1-a">—</div><div class="stat-sub" id="st-c1-t9">—</div></div>
         <div class="stat-card"><div class="stat-lbl">Tüm 13 Petal Kabuk</div><div class="stat-val" id="st-all-a">—</div><div class="stat-sub" id="st-all-t9">—</div></div>
@@ -1158,9 +1166,12 @@ function toggleMakasMode() { if (!makasAcik) setSbTab('cut'); setMakasMode(!maka
 //    - EXACT UPPER & LOWER RIM TRIMMING + AUTO RING ELEVATION ALIGNMENT!
 // =========================================================================
 let drawAcik = false;
-let drawTool = 'rad'; // 'rad' (1-click mesnet knife!) | 'mer' (2-pt vertical knife!) | 'between' (radial N!) | 'del' | 'line' | 'note'
+let drawTool = 'rad'; // 'rad' | 'mer' | 'zdir' | 'between' | 'weave' | 'del' | 'line' | 'note'
 let snapEnabled = true, autoReweave = true, delWholeChain = true;
 let betweenN = 3;
+let zDirMode = 'auto'; // 'auto' (Kabuga Dik / En Dik Z) | 'xz' (Y sabit) | 'yz' (X sabit)
+let zDirOffsetDeg = 0; // Q/E fine rotation nudge in degrees
+let weaveSelected = []; // [{ id, pts, bars, pTop, pBot, hlObjs }]
 
 // Exact vertical mesnet centers on Y >= 0 for ALL petals (mirrored cleanly for Y < 0!)
 const PETAL_BASES = [
@@ -1478,6 +1489,67 @@ function solveRadialKnifeAtPoint(pt) {
   return solveVerticalKnifeMeridian({ x: base.cx, y: base.cy }, dir, lid, ySign, -0.35, base.maxR, [pt]);
 }
 
+// Mode 3: "Z" Doğrultusunda Meridyen (Steepest-descent vertical knife perpendicular to local shell contour, OR X-Z / Y-Z + Q/E fine nudge!)
+function solveZDirectionKnifeAtPoint(pt) {
+  const { base, ySign, lid } = detectPetalForPoint(pt);
+  const pm = new THREE.Vector3(pt.x, pt.y * ySign, pt.z);
+  const arr = SHELL_LAYERS[lid];
+  let vx = 1, vy = 0;
+
+  if (zDirMode === 'xz') {
+    vx = 1; vy = 0;
+  } else if (zDirMode === 'yz') {
+    vx = 0; vy = 1;
+  } else {
+    // Compute exact horizontal contour tangent of the shell at pm.z via 2D covariance eigenvector -> perpendicular = steepest Z descent!
+    const xs = [], ys = [];
+    for (let i = 0; i < arr.length; i += 3) {
+      const dx = arr[i] - pm.x, dy = arr[i+1] - pm.y, dz = Math.abs(arr[i+2] - pm.z);
+      if (dz <= 0.85 && (dx*dx + dy*dy) <= 9.0) { xs.push(arr[i]); ys.push(arr[i+1]); }
+    }
+    if (xs.length >= 4) {
+      let mx = 0, my = 0;
+      for (let i = 0; i < xs.length; i++) { mx += xs[i]; my += ys[i]; }
+      mx /= xs.length; my /= ys.length;
+      let sxx = 0, sxy = 0, syy = 0;
+      for (let i = 0; i < xs.length; i++) {
+        const ax = xs[i] - mx, ay = ys[i] - my;
+        sxx += ax*ax; sxy += ax*ay; syy += ay*ay;
+      }
+      // Principal axis (contour tangent) of 2x2 symmetric matrix [[sxx, sxy], [sxy, syy]]
+      const thetaT = 0.5 * Math.atan2(2 * sxy, sxx - syy);
+      // Normal to contour tangent = thetaT + pi/2 (steepest Z descent direction!)
+      const thetaN = thetaT + Math.PI * 0.5;
+      vx = Math.cos(thetaN); vy = Math.sin(thetaN);
+    } else {
+      // Fallback to outward radial from petal base
+      const dx = pm.x - base.cx, dy = pm.y - base.cy, L = Math.hypot(dx, dy);
+      if (L > 0.2) { vx = dx / L; vy = dy / L; }
+    }
+  }
+
+  // Apply optional Q/E fine rotation nudge
+  if (Math.abs(zDirOffsetDeg) > 0.1) {
+    const r = zDirOffsetDeg * Math.PI / 180;
+    const c = Math.cos(r), s = Math.sin(r);
+    const nvx = vx*c - vy*s, nvy = vx*s + vy*c;
+    vx = nvx; vy = nvy;
+  }
+
+  // Orient (vx, vy) so positive s goes toward HIGHER Z (outward up the shell flare!)
+  let dotSDz = 0;
+  for (let i = 0; i < arr.length; i += 3) {
+    const dx = arr[i] - pm.x, dy = arr[i+1] - pm.y, dz = arr[i+2] - pm.z;
+    if ((dx*dx + dy*dy) <= 14.0 && Math.abs(dz) <= 3.5) {
+      dotSDz += (dx*vx + dy*vy) * dz;
+    }
+  }
+  if (dotSDz < 0) { vx = -vx; vy = -vy; }
+
+  // Slice strictly around the clicked point (-7.5 m behind to +7.5 m ahead along this single Z-direction vertical knife!)
+  return solveVerticalKnifeMeridian({ x: pm.x, y: pm.y }, { x: vx, y: vy }, lid, ySign, -7.5, 7.5, [pt]);
+}
+
 // Mode 2: 2-Point Vertical Knife-Slice (e.g. Support + Truss Joint -> ONE vertical knife plane!)
 function solveTwoPointVerticalKnife(p1, p2) {
   const ySign = (0.5*(p1.y + p2.y) < -0.15) ? -1 : 1;
@@ -1498,33 +1570,151 @@ function solveTwoPointVerticalKnife(p1, p2) {
   return solveVerticalKnifeMeridian({ x: pLo.x, y: pLo.y }, dir, lid, ySign, -1.8, len + 7.5, [p1, p2]);
 }
 
-// Helper: weave cyan horizontal rings + purple alternating X-diagonals between two ordered top->bot node chains!
+// Helper: weave FULL-HEIGHT cyan horizontal rings + purple alternating X-diagonals between two ordered top->bot chains!
 function weaveTwoChains(chainA, chainB, bayIdx, objs) {
   let nR = 0, nD = 0;
-  // Match each node in chainA to closest-Z node in chainB (within 0.90 m!)
-  const matched = chainA.map(qa => {
-    let best = null, bd = 0.90;
-    for (const qb of chainB) {
+  if (!chainA || !chainB || chainA.length < 2 || chainB.length < 2) return { nR, nD };
+  // Ensure chainA is the one with >= nodes so no bay is skipped
+  const A = (chainA.length >= chainB.length) ? chainA : chainB;
+  const B = (chainA.length >= chainB.length) ? chainB : chainA;
+  const matched = A.map((qa, idx) => {
+    if (idx === 0) return B[0]; // Always anchor top rim bay!
+    if (idx === A.length - 1 && Math.abs(qa.z - B[B.length - 1].z) < 1.8) return B[B.length - 1];
+    let best = null, bd = 1.35;
+    for (const qb of B) {
       const dz = Math.abs(qb.z - qa.z);
-      if (dz < bd && qa.distanceTo(qb) < 6.5) { bd = dz; best = qb; }
+      if (dz < bd && qa.distanceTo(qb) < 7.5) { bd = dz; best = qb; }
     }
     return best;
   });
-  for (let i = 0; i < chainA.length; i++) {
-    if (i > 0 && i < chainA.length - 1 && matched[i]) {
-      const rg = makeTubeBetween(chainA[i], matched[i], 0.072, '#0284c7');
+  for (let i = 0; i < A.length; i++) {
+    if (i > 0 && i < A.length - 1 && matched[i]) {
+      const rg = makeTubeBetween(A[i], matched[i], 0.072, '#0284c7');
       sketchGrp.add(rg); objs.push(rg); nR++;
     }
-    if (i < chainA.length - 1 && matched[i] && matched[i+1]) {
-      const even = ((i + bayIdx) % 2 === 0);
-      const da = even ? chainA[i] : matched[i];
-      const db = even ? matched[i+1] : chainA[i+1];
-      const dg = makeTubeBetween(da, db, 0.068, '#7c3aed');
-      sketchGrp.add(dg); objs.push(dg); nD++;
+    if (i < A.length - 1) {
+      const m0 = matched[i], m1 = matched[i+1];
+      if (m0 && m1) {
+        if (m0.distanceTo(m1) > 0.08) {
+          const even = ((i + bayIdx) % 2 === 0);
+          const da = even ? A[i] : m0;
+          const db = even ? m1 : A[i+1];
+          const dg = makeTubeBetween(da, db, 0.068, '#7c3aed');
+          sketchGrp.add(dg); objs.push(dg); nD++;
+        } else {
+          // Tapered triangle closing cleanly to shared vertex m0!
+          const dg = makeTubeBetween(A[i+1], m0, 0.068, '#7c3aed');
+          sketchGrp.add(dg); objs.push(dg); nD++;
+        }
+      } else if (m0 && !m1) {
+        // Bottom taper triangle when A extends slightly deeper than B
+        const dg = makeTubeBetween(A[i+1], m0, 0.068, '#7c3aed');
+        sketchGrp.add(dg); objs.push(dg); nD++;
+      }
     }
   }
   return { nR, nD };
 }
+
+// Unified meridian picker: recognizes BOTH existing shell meridians (grpRev) AND newly created sketch meridians!
+function pickMeridianAtEvent(e) {
+  const hits = raycastVisible(e, true);
+  if (!hits.length) return null;
+  const obj = hits[0].object;
+  if (obj.userData && obj.userData.isSketchMeridian && obj.userData.sketchChainPts) {
+    const pts = obj.userData.sketchChainPts;
+    const id = 'sk_' + obj.userData.sketchChainId;
+    return { id, isSketch: true, pts, bars: [], pTop: pts[0], pBot: pts[pts.length - 1], sketchItem: obj.userData.sketchItem };
+  }
+  if (hits[0].instanceId !== undefined && obj.userData && obj.userData.layerKey === 'mer') {
+    const b = obj.userData.bars[hits[0].instanceId];
+    const ch = traceExistingMeridianChain(b);
+    const id = 'ex_' + Math.round(ch.pTop.x*10) + '_' + Math.round(ch.pTop.y*10) + '_' + Math.round(ch.pBot.z*10);
+    return { id, isSketch: false, pts: ch.pts, bars: ch.bars, pTop: ch.pTop, pBot: ch.pBot };
+  }
+  return null;
+}
+
+// --- 🕸 ÇAPRAZ ÖR: MULTI-SELECT MERIDIANS & COMPLETE ALL BRACING BETWEEN THEM! ---
+function clearWeaveSelection() {
+  for (const w of weaveSelected) w.hlObjs.forEach(o => sketchGrp.remove(o));
+  weaveSelected = [];
+  const goBtn = document.getElementById('dt-weave-go');
+  if (goBtn) goBtn.style.display = 'none';
+}
+
+function toggleWeaveSelection(e) {
+  const mer = pickMeridianAtEvent(e);
+  if (!mer) { showBanner('⚠ Lütfen mevcut veya yeni bir kabuk meridyenine tıklayın'); return; }
+  const existIdx = weaveSelected.findIndex(w => w.id === mer.id);
+  if (existIdx >= 0) {
+    weaveSelected[existIdx].hlObjs.forEach(o => sketchGrp.remove(o));
+    weaveSelected.splice(existIdx, 1);
+    // Re-number badges cleanly
+    weaveSelected.forEach((w, idx) => {
+      const oldBadge = w.hlObjs.pop(); if (oldBadge) sketchGrp.remove(oldBadge);
+      const nb = makeBadgeSprite(String(idx + 1), '#0284c7', '#ffffff');
+      nb.position.copy(w.pts[Math.floor(w.pts.length / 2)]);
+      sketchGrp.add(nb); w.hlObjs.push(nb);
+    });
+  } else {
+    const hlObjs = [];
+    for (let i = 0; i < mer.pts.length - 1; i++) {
+      const hl = makeTubeBetween(mer.pts[i], mer.pts[i+1], 0.21, '#facc15');
+      sketchGrp.add(hl); hlObjs.push(hl);
+    }
+    const badge = makeBadgeSprite(String(weaveSelected.length + 1), '#0284c7', '#ffffff');
+    badge.position.copy(mer.pts[Math.floor(mer.pts.length / 2)]);
+    sketchGrp.add(badge); hlObjs.push(badge);
+    mer.hlObjs = hlObjs;
+    weaveSelected.push(mer);
+  }
+  const goBtn = document.getElementById('dt-weave-go');
+  if (goBtn) goBtn.style.display = (weaveSelected.length >= 2) ? 'inline-flex' : 'none';
+  showBanner(drawBannerText());
+}
+
+function commitWeaveSelected() {
+  if (weaveSelected.length < 2) { showBanner('⚠ En az 2 meridyen seçin'); return; }
+  const chains = weaveSelected.map(w => ({ pts: w.pts, bars: w.bars, pTop: w.pTop, pBot: w.pBot }));
+  clearWeaveSelection();
+
+  const objs = [], newlySuppressed = [];
+  const shellBars = getActiveShellBars(false);
+  let totR = 0, totD = 0;
+
+  for (let ci = 0; ci < chains.length - 1; ci++) {
+    const cA = chains[ci], cB = chains[ci + 1];
+    // Suppress any old leftover crossing rings & diagonals strictly between cA & cB!
+    const aMid = cA.pts[Math.floor(cA.pts.length / 2)];
+    const bMid = cB.pts[Math.floor(cB.pts.length / 2)];
+    const spanV = new THREE.Vector3(bMid.x - aMid.x, bMid.y - aMid.y, 0);
+    const spanL = spanV.length();
+    if (spanL > 0.2) {
+      const sd = spanV.clone().divideScalar(spanL);
+      const minZ = Math.min(cA.pBot.z, cB.pBot.z) - 0.6, maxZ = Math.max(cA.pTop.z, cB.pTop.z) + 0.6;
+      for (const item of shellBars) {
+        if (item.layerKey !== 'ring' && item.layerKey !== 'diag') continue;
+        const b = item.b, bk = barKey(b);
+        if (suppressedBarKeys.has(bk)) continue;
+        const mx = 0.5*(b[0]+b[3]), my = 0.5*(b[1]+b[4]), mz = 0.5*(b[2]+b[5]);
+        if (mz < minZ || mz > maxZ) continue;
+        const pr = (mx - aMid.x)*sd.x + (my - aMid.y)*sd.y;
+        const pp = Math.abs(-(mx - aMid.x)*sd.y + (my - aMid.y)*sd.x);
+        if (pr > 0.15 && pr < spanL - 0.15 && pp < Math.max(4.0, spanL * 0.6)) {
+          suppressedBarKeys.add(bk); newlySuppressed.push(bk);
+        }
+      }
+    }
+    const res = weaveTwoChains(cA.pts, cB.pts, ci, objs);
+    totR += res.nR; totD += res.nD;
+  }
+  if (newlySuppressed.length) applyLayers(true);
+  sketchItems.push({ type: 'weave', chains, nR: totR, nD: totD, objs, suppressed: newlySuppressed });
+  showBanner(`🕸 ${chains.length} seçili meridyen arası tamamlandı: ${totR} yatay halka + ${totD} X-çapraz örüldü! (Ctrl+Z: Geri Al)`);
+}
+
+let sketchChainSeq = 1;
 
 // --- CREATE SMOOTH VERTICAL KNIFE-SLICE MERIDIAN (from 1-click radial OR 2-point vertical plane!) ---
 function commitKnifeMeridian(sl, labelTag, refPts) {
@@ -1532,8 +1722,11 @@ function commitKnifeMeridian(sl, labelTag, refPts) {
   const { pts, nrm, pTop, pBot, deg } = sl;
   const objs = [], newlySuppressed = [];
 
+  const chainId = sketchChainSeq++;
+  const itemObj = { type: 'mer', tag: labelTag, refPts, pTop, pBot, pts, deg, objs, suppressed: newlySuppressed };
   for (let i = 0; i < pts.length - 1; i++) {
     const t = makeTubeBetween(pts[i], pts[i+1], 0.165, '#ea580c');
+    t.userData = { pickable: true, isSketchMeridian: true, sketchChainId: chainId, sketchChainPts: pts, sketchItem: itemObj };
     sketchGrp.add(t); objs.push(t);
   }
   for (const p of pts) {
@@ -1590,7 +1783,7 @@ function commitKnifeMeridian(sl, labelTag, refPts) {
     if (newlySuppressed.length) applyLayers(true);
     info = ` · ${rL.nR+rR.nR} halka + ${rL.nD+rR.nD} çapraz örüldü`;
   }
-  sketchItems.push({ type: 'mer', tag: labelTag, refPts, pTop, pBot, pts, deg, objs, suppressed: newlySuppressed });
+  sketchItems.push(itemObj);
   showBanner(`🔪 ${labelTag} oluştu (düşey düzlem ${deg.toFixed(1)}° · 0,0 cm düzlemsel · ${pts.length} düğüm)${info}`);
 }
 
@@ -1682,6 +1875,7 @@ function buildBetweenMeridians(chainA, chainB, N) {
 
   const newChains = [];
   const allCurves = [chainA.pts];
+  const item = { type: 'between', chainA, chainB, N, newChains, objs, suppressed: newlySuppressed };
   for (let k = 1; k <= N; k++) {
     const u = k / (N + 1);
     const ak = angA + u * dAng;
@@ -1689,8 +1883,10 @@ function buildBetweenMeridians(chainA, chainB, N) {
     if (!sl) continue;
     newChains.push(sl);
     allCurves.push(sl.pts);
+    const cid = sketchChainSeq++;
     for (let i = 0; i < sl.pts.length - 1; i++) {
       const t = makeTubeBetween(sl.pts[i], sl.pts[i+1], 0.165, '#0d9488');
+      t.userData = { pickable: true, isSketchMeridian: true, sketchChainId: cid, sketchChainPts: sl.pts, sketchItem: item };
       sketchGrp.add(t); objs.push(t);
     }
     for (const p of sl.pts) {
@@ -1708,7 +1904,6 @@ function buildBetweenMeridians(chainA, chainB, N) {
       totR += res.nR; totD += res.nD;
     }
   }
-  const item = { type: 'between', chainA, chainB, N, newChains, objs, suppressed: newlySuppressed };
   sketchItems.push(item);
   showBanner(`⊞ İki meridyen arasına ${N} yeni kabuk meridyeni + ${totR} halka + ${totD} çapraz örüldü! (−/+ ile sayıyı canlı değiştirebilirsiniz)`);
 }
@@ -1725,12 +1920,28 @@ function stepBetweenN(delta) {
   }
 }
 
-// --- CLEAN MERIDIAN / BAR DELETE (ZERO RED CLUTTER!) ---
+// --- CLEAN MERIDIAN / BAR DELETE (WORKS ON BOTH EXISTING & NEW SKETCH MERIDIANS!) ---
 function deleteExistingMeridianOrBar(e) {
   const hits = raycastVisible(e, true);
-  if (!hits.length || hits[0].instanceId === undefined) return;
-  const b0 = hits[0].object.userData.bars[hits[0].instanceId];
-  const lk0 = hits[0].object.userData.layerKey;
+  if (!hits.length) return;
+  const obj = hits[0].object;
+  if (obj.userData && obj.userData.isSketchMeridian && obj.userData.sketchItem) {
+    const it = obj.userData.sketchItem;
+    const idx = sketchItems.indexOf(it);
+    if (idx >= 0) {
+      it.objs.forEach(o => sketchGrp.remove(o));
+      sketchItems.splice(idx, 1);
+      if (it.suppressed && it.suppressed.length) {
+        for (const bk of it.suppressed) suppressedBarKeys.delete(bk);
+        applyLayers(true);
+      }
+      showBanner('✕ Eklediğiniz meridyen silindi');
+    }
+    return;
+  }
+  if (hits[0].instanceId === undefined) return;
+  const b0 = obj.userData.bars[hits[0].instanceId];
+  const lk0 = obj.userData.layerKey;
   if (!b0) return;
 
   const toCancel = (delWholeChain && lk0 === 'mer') ? traceExistingMeridianChain(b0).bars : [b0];
@@ -1841,8 +2052,24 @@ function findSnapPoint(clientX, clientY, e) {
 }
 
 // --- DRAW CONTROLS ---
+function setZDirMode(m) {
+  zDirMode = m; zDirOffsetDeg = 0;
+  ['auto','xz','yz'].forEach(k => {
+    const el = document.getElementById('zs-' + k);
+    if (!el) return;
+    el.style.background = (k === m) ? 'rgba(2,132,199,0.20)' : '';
+    el.style.color = (k === m) ? 'var(--accent)' : '';
+  });
+  if (drawAcik && drawTool === 'zdir') showBanner(drawBannerText());
+}
+
 function drawBannerText() {
-  if (drawTool === 'rad') return '🔪 Mesnetten Meridyen (1 Tık): Kabuk üzerinde gezdirin (canlı bıçak kesiği önizlemesi) — tıklayınca pürüzsüz düşey meridyen + çaprazlar oluşur!';
+  if (drawTool === 'rad') return '🔪 Mesnetten Meridyen (1 Tık): Mesnet merkezinden geçen düşey bıçak kesiği — tıklayınca pürüzsüz meridyen oluşur';
+  if (drawTool === 'zdir') {
+    const ml = zDirMode === 'auto' ? 'Kabuğa Dik Z' : (zDirMode === 'xz' ? 'X-Z (Y Sabit)' : 'Y-Z (X Sabit)');
+    const rot = Math.abs(zDirOffsetDeg) > 0.1 ? ` (${zDirOffsetDeg > 0 ? '+' : ''}${zDirOffsetDeg}°)` : '';
+    return `↕ Z Doğrultusunda Meridyen [${ml}${rot}]: Kabuk üzerinde gezdirip tek tıkla yerleştirin · Q/E: ±5° açı ince ayarı`;
+  }
   if (drawTool === 'mer') {
     return merFirstPt
       ? '🔪 2 Nokta Düşey Bıçak (2/2): Şimdi 2. noktayı tıklayın → ikisinden geçen tek düşey bıçak düzleminde pürüzsüz meridyen oluşur'
@@ -1850,10 +2077,15 @@ function drawBannerText() {
   }
   if (drawTool === 'between') {
     return betweenFirstChain
-      ? `⊞ Araya ${betweenN} Meridyen (2/2): Şimdi 2. SINIR MERİDYENİNE tıklayın → arası temizlenip mesnetten radyal ${betweenN} pürüzsüz meridyen + çaprazlar örülür`
+      ? `⊞ Araya ${betweenN} Meridyen (2/2): Şimdi 2. SINIR MERİDYENİNE tıklayın → arası temizlenip ${betweenN} pürüzsüz radyal meridyen konur`
       : `⊞ Araya ${betweenN} Meridyen (1/2): Önce 1. SINIR MERİDYENİNE tıklayın (alttaki −/+ ile sayıyı ayarlayın)`;
   }
-  if (drawTool === 'del') return delWholeChain ? '✕ Meridyen Sil: Kaldırmak istediğiniz meridyene tıklayın (tamamen silinir · Ctrl+Z: Geri Al)' : '✕ Çubuk Sil: Kaldırmak istediğiniz tek çubuğa tıklayın';
+  if (drawTool === 'weave') {
+    return weaveSelected.length >= 2
+      ? `🕸 Çapraz Ör: ${weaveSelected.length} meridyen seçildi → "✓ Çaprazları Tamamla"ya basın (veya Enter / Sağ Tık) — daha fazla da ekleyebilirsiniz`
+      : `🕸 Çapraz Ör: Arasını çaprazlamak istediğiniz meridyenlere sırayla tıklayın (mevcut veya yeni — en az 2 meridyen)`;
+  }
+  if (drawTool === 'del') return delWholeChain ? '✕ Sil: Kaldırmak istediğiniz meridyene tıklayın (tamamen silinir · Ctrl+Z: Geri Al)' : '✕ Sil: Kaldırmak istediğiniz tek çubuğa tıklayın';
   if (drawTool === 'line') return '╱ Poliline: Tıkladıkça devam eder · Bitir: Enter / Boşluk / Sağ Tık · Döndür: Sol sürükle';
   return '✎ 3B Not: Not bırakmak istediğiniz noktaya tıklayın';
 }
@@ -1861,7 +2093,7 @@ function drawBannerText() {
 function setDrawMode(on) {
   drawAcik = on;
   if (on && makasAcik) setMakasMode(false);
-  if (!on) { finishPolyline(); cancelMerFirst(); clearBetweenHighlight(); snapSphere.visible = false; rubberTube.visible = false; merPreviewGrp.visible = false; document.getElementById('snap-hud').style.display = 'none'; }
+  if (!on) { finishPolyline(); cancelMerFirst(); clearBetweenHighlight(); clearWeaveSelection(); snapSphere.visible = false; rubberTube.visible = false; merPreviewGrp.visible = false; document.getElementById('snap-hud').style.display = 'none'; }
   document.getElementById('btn-draw').className = 'top-btn' + (on ? ' active-draw' : '');
   document.getElementById('draw-bar').className = on ? 'open' : '';
   dom.style.cursor = on ? 'crosshair' : (makasAcik ? 'crosshair' : 'default');
@@ -1873,14 +2105,19 @@ function setDrawTool(t) {
   if (drawTool === 'line' && t !== 'line') finishPolyline();
   if (drawTool === 'mer' && t !== 'mer') cancelMerFirst();
   if (drawTool === 'between' && t !== 'between') clearBetweenHighlight();
+  if (drawTool === 'weave' && t !== 'weave') clearWeaveSelection();
   merPreviewGrp.visible = false;
   drawTool = t;
   document.getElementById('dt-rad').className     = 'd-btn' + (t === 'rad'     ? ' param-on' : '');
   document.getElementById('dt-mer').className     = 'd-btn' + (t === 'mer'     ? ' param-on' : '');
+  document.getElementById('dt-zdir').className    = 'd-btn' + (t === 'zdir'    ? ' param-on' : '');
   document.getElementById('dt-between').className = 'd-btn' + (t === 'between' ? ' between-on' : '');
+  document.getElementById('dt-weave').className   = 'd-btn' + (t === 'weave'   ? ' between-on' : '');
   document.getElementById('dt-del').className     = 'd-btn' + (t === 'del'     ? ' del-on' : '');
   document.getElementById('dt-line').className    = 'd-btn' + (t === 'line'    ? ' on' : '');
   document.getElementById('dt-note').className    = 'd-btn' + (t === 'note'    ? ' on' : '');
+  const zsub = document.getElementById('zdir-sub');
+  if (zsub) zsub.style.display = (t === 'zdir') ? 'inline-flex' : 'none';
   if (drawAcik) showBanner(drawBannerText());
 }
 function toggleSnap() { snapEnabled = !snapEnabled; const el = document.getElementById('dt-snap'); el.className = 'd-btn' + (snapEnabled ? ' on' : ''); el.textContent = snapEnabled ? '🧲 Yakala' : '🧲 Kapalı'; }
@@ -1922,6 +2159,7 @@ function add3DNote(pt) {
 function undoDraw() {
   if (merFirstPt) { cancelMerFirst(); showBanner(drawBannerText()); return; }
   if (betweenFirstChain) { clearBetweenHighlight(); showBanner(drawBannerText()); return; }
+  if (weaveSelected.length) { clearWeaveSelection(); showBanner(drawBannerText()); return; }
   if (activePoly && activePoly.pts.length > 1) {
     activePoly.pts.pop();
     const o1 = activePoly.objs.pop(), o2 = activePoly.objs.pop();
@@ -1937,7 +2175,7 @@ function undoDraw() {
   }
 }
 function clearDrawings() {
-  finishPolyline(); cancelMerFirst(); clearBetweenHighlight();
+  finishPolyline(); cancelMerFirst(); clearBetweenHighlight(); clearWeaveSelection();
   for (const it of sketchItems) it.objs.forEach(o => sketchGrp.remove(o));
   sketchItems.length = 0;
   if (suppressedBarKeys.size) { suppressedBarKeys.clear(); applyLayers(true); }
@@ -1946,8 +2184,8 @@ function clearDrawings() {
 function buildSketchSummary() {
   finishPolyline();
   const f3 = p => `(${p.x.toFixed(2)}, ${p.y.toFixed(2)}, ${p.z.toFixed(2)})`;
-  const lines = [`=== ZONE 1 v14 DÜŞEY BIÇAK KESİĞİ REVİZYON REÇETESİ ===`];
-  let nM = 0, nB = 0, nL = 0, nD = 0, nN = 0;
+  const lines = [`=== ZONE 1 v15 DÜŞEY BIÇAK KESİĞİ & ÇAPRAZ REVİZYON REÇETESİ ===`];
+  let nM = 0, nB = 0, nW = 0, nL = 0, nD = 0, nN = 0;
   for (const it of sketchItems) {
     if (it.type === 'mer') {
       nM++;
@@ -1957,6 +2195,9 @@ function buildSketchSummary() {
       nB++;
       lines.push(`[ARAYA ${it.N} RADYAL MERİDYEN #${nB}] Sınır 1: ${f3(it.chainA.pTop)}..${f3(it.chainA.pBot)} <-> Sınır 2: ${f3(it.chainB.pTop)}..${f3(it.chainB.pBot)}`);
       it.newChains.forEach((c, idx) => lines.push(`   Meridyen ${idx+1}/${it.N} (${c.deg.toFixed(1)}°): ${f3(c.pTop)} -> ${f3(c.pBot)}`));
+    } else if (it.type === 'weave') {
+      nW++;
+      lines.push(`[ÇAPRAZ ÖRGÜ #${nW}] ${it.chains.length} seçili meridyen arası (${it.nR} halka + ${it.nD} X-çapraz): ${it.chains.map(c => f3(c.pTop)).join(' <-> ')}`);
     } else if (it.type === 'del') {
       nD++;
       lines.push(`[SİLİNEN #${nD}] ${f3(it.p1)} -> ${f3(it.p2)} (${it.count} parça · ${it.sec} · ${it.role})`);
@@ -2057,6 +2298,7 @@ dom.addEventListener('contextmenu', e => {
   if (drawAcik && drawTool === 'line' && activePoly) finishPolyline();
   else if (drawAcik && drawTool === 'mer' && merFirstPt) { cancelMerFirst(); showBanner(drawBannerText()); }
   else if (drawAcik && drawTool === 'between' && betweenFirstChain) { clearBetweenHighlight(); showBanner(drawBannerText()); }
+  else if (drawAcik && drawTool === 'weave' && weaveSelected.length >= 2) commitWeaveSelected();
 });
 
 dom.addEventListener('pointerdown', e => {
@@ -2120,15 +2362,18 @@ dom.addEventListener('pointermove', e => {
   // Hover snap + live preview for ✏ 3B Çiz
   if (drawAcik) {
     const hud = document.getElementById('snap-hud');
-    if (drawTool === 'del' || drawTool === 'between') {
+    if (drawTool === 'del' || drawTool === 'between' || drawTool === 'weave') {
       snapSphere.visible = false; rubberTube.visible = false; merPreviewGrp.visible = false;
       const hits = raycastVisible(e, true);
-      if (hits.length && hits[0].instanceId !== undefined) {
-        const b = hits[0].object.userData.bars[hits[0].instanceId];
-        const lk = hits[0].object.userData.layerKey;
-        const msg = drawTool === 'del'
-          ? `${(delWholeChain && lk === 'mer') ? '✕ Tüm Meridyeni Sil' : '✕ Çubuğu Sil'}: ${DATA.sec_vocab[b[10]]}`
-          : (lk === 'mer' ? `⊞ Sınır Meridyeni Seç (${betweenFirstChain ? '2/2' : '1/2'})` : '⚠ Bir kabuk meridyenine (turuncu) tıklayın');
+      if (hits.length) {
+        const obj = hits[0].object;
+        const isSk = !!(obj.userData && obj.userData.isSketchMeridian);
+        const lk = obj.userData ? obj.userData.layerKey : '';
+        const sec = (!isSk && hits[0].instanceId !== undefined && obj.userData.bars) ? (DATA.sec_vocab[obj.userData.bars[hits[0].instanceId][10]] || '') : 'Yeni Meridyen';
+        let msg = '';
+        if (drawTool === 'del') msg = isSk ? '✕ Yeni Meridyeni Sil' : `${(delWholeChain && lk === 'mer') ? '✕ Tüm Meridyeni Sil' : '✕ Çubuğu Sil'}: ${sec}`;
+        else if (drawTool === 'between') msg = (isSk || lk === 'mer') ? `⊞ Sınır Meridyeni Seç (${betweenFirstChain ? '2/2' : '1/2'})` : '⚠ Bir kabuk meridyenine tıklayın';
+        else msg = (isSk || lk === 'mer') ? `🕸 Çaprazlama İçin Meridyen Seç (${weaveSelected.length} seçili)` : '⚠ Bir kabuk meridyenine tıklayın';
         hud.textContent = msg;
         hud.style.left = (e.clientX + 14) + 'px'; hud.style.top = (e.clientY - 12) + 'px'; hud.style.display = 'block';
       } else hud.style.display = 'none';
@@ -2151,6 +2396,10 @@ dom.addEventListener('pointermove', e => {
       } else if (drawTool === 'rad' && sn.kind !== 'free') {
         rubberTube.visible = false;
         const sl = solveRadialKnifeAtPoint(sn.point);
+        updateMerPreview(sl ? sl.pts : null);
+      } else if (drawTool === 'zdir' && sn.kind !== 'free') {
+        rubberTube.visible = false;
+        const sl = solveZDirectionKnifeAtPoint(sn.point);
         updateMerPreview(sl ? sl.pts : null);
       } else if (drawTool === 'mer' && merFirstPt && merFirstPt.distanceTo(sn.point) > 0.3) {
         rubberTube.visible = false;
@@ -2185,22 +2434,19 @@ dom.addEventListener('pointerup', e => {
 
   if (drawAcik) {
     if (drawTool === 'del') { deleteExistingMeridianOrBar(e); return; }
+    if (drawTool === 'weave') { toggleWeaveSelection(e); return; }
     if (drawTool === 'between') {
-      const hits = raycastVisible(e, true);
-      if (!hits.length || hits[0].instanceId === undefined) return;
-      if (hits[0].object.userData.layerKey !== 'mer') { showBanner('⚠ Lütfen bir kabuk meridyenine (turuncu) tıklayın'); return; }
-      const b = hits[0].object.userData.bars[hits[0].instanceId];
-      const ch = traceExistingMeridianChain(b);
+      const ch = pickMeridianAtEvent(e);
+      if (!ch) { showBanner('⚠ Lütfen mevcut veya yeni bir kabuk meridyenine tıklayın'); return; }
       if (!betweenFirstChain) {
         betweenFirstChain = ch;
-        for (const mb of ch.bars) {
-          const hl = makeTubeBetween(new THREE.Vector3(mb[0],mb[1],mb[2]), new THREE.Vector3(mb[3],mb[4],mb[5]), 0.21, '#00f5ff');
+        for (let i = 0; i < ch.pts.length - 1; i++) {
+          const hl = makeTubeBetween(ch.pts[i], ch.pts[i+1], 0.21, '#00f5ff');
           sketchGrp.add(hl); betweenHighlightObjs.push(hl);
         }
         showBanner(drawBannerText());
       } else {
-        const cA = betweenFirstChain;
-        clearBetweenHighlight();
+        const cA = betweenFirstChain; clearBetweenHighlight();
         if (cA.pTop.distanceTo(ch.pTop) > 0.4) buildBetweenMeridians(cA, ch, betweenN);
       }
       return;
@@ -2212,6 +2458,12 @@ dom.addEventListener('pointerup', e => {
       merPreviewGrp.visible = false;
       const sl = solveRadialKnifeAtPoint(sn.point);
       commitKnifeMeridian(sl, 'MESNETTEN DÜŞEY MERİDYEN', [sn.point.clone()]);
+    } else if (drawTool === 'zdir') {
+      if (sn.kind === 'free') { showBanner('⚠ Lütfen kabuk veya makas üzerinde bir düğüme tıklayın'); return; }
+      merPreviewGrp.visible = false;
+      const sl = solveZDirectionKnifeAtPoint(sn.point);
+      const ml = zDirMode === 'auto' ? 'Z-DİK' : (zDirMode === 'xz' ? 'X-Z' : 'Y-Z');
+      commitKnifeMeridian(sl, `Z DOĞRULTUSU MERİDYEN (${ml})`, [sn.point.clone()]);
     } else if (drawTool === 'mer') {
       if (!merFirstPt) {
         merFirstPt = sn.point.clone();
@@ -2309,12 +2561,18 @@ window.addEventListener('keydown', e => {
   if (k === 'escape') {
     if (drawAcik && merFirstPt) { cancelMerFirst(); showBanner(drawBannerText()); return; }
     if (drawAcik && betweenFirstChain) { clearBetweenHighlight(); showBanner(drawBannerText()); return; }
+    if (drawAcik && weaveSelected.length) { clearWeaveSelection(); showBanner(drawBannerText()); return; }
     if (drawAcik && activePoly) { finishPolyline(); return; }
     if (makasAcik) { setMakasMode(false); return; }
     if (drawAcik) { setDrawMode(false); return; }
     if (makaslar.length) { clearAllMakas(); return; }
   }
+  if ((k === 'enter' || k === ' ') && drawAcik && drawTool === 'weave' && weaveSelected.length >= 2) { e.preventDefault(); commitWeaveSelected(); return; }
   if ((k === 'enter' || k === ' ') && drawAcik && activePoly) { e.preventDefault(); finishPolyline(); return; }
+  if (drawAcik && drawTool === 'zdir' && (k === 'q' || k === 'e')) {
+    zDirOffsetDeg += (k === 'q' ? -5 : 5);
+    showBanner(drawBannerText()); return;
+  }
   if (k === '1') switchMode('t9');
   else if (k === '2') switchMode('alta');
   else if (k === 'p') setProjection('persp');
