@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-<title>Zone 1 v21 — Parametrik Kabuk Stüdyosu (🔒 Yatay Halka Z-Kilidi · ⫯ Tel+Nokta · ✥ AltGr Düğüm Taşı)</title>
+<title>Zone 1 v22 — Parametrik Kabuk Stüdyosu (Sade Sekmeli Menü · Akıllı Oto-Örgü · Temiz Düğüm Silme)</title>
 <style>
   :root {
     --panel: rgba(255, 255, 255, 0.93);
@@ -127,15 +127,35 @@
   .mk-top button:hover { border-color: #e07a5f; }
   .mk-card input[type="range"] { width: 100%; accent-color: #e07a5f; }
 
-  /* ✏ 3B Çizim & Parametrik Meridyen Toolbar */
+  /* ✏ Clean 2-Tier Tabbed CAD Dock */
   #draw-bar {
-    position: fixed; bottom: 38px; left: 50%; transform: translateX(-50%);
-    display: none; gap: 4px; align-items: center; flex-wrap: wrap; justify-content: center;
-    background: var(--panel); backdrop-filter: blur(12px);
-    border: 1.5px solid #2563eb; border-radius: 12px; padding: 6px 8px;
-    z-index: 24; max-width: 97vw; box-shadow: var(--shadow);
+    position: fixed; bottom: 34px; left: 50%; transform: translateX(-50%);
+    display: none; flex-direction: column; gap: 5px; align-items: stretch;
+    background: var(--panel); backdrop-filter: blur(14px);
+    border: 1.5px solid rgba(37, 99, 235, 0.55); border-radius: 13px; padding: 6px 9px;
+    z-index: 24; max-width: 96vw; min-width: min(560px, 94vw); box-shadow: var(--shadow);
   }
   #draw-bar.open { display: flex; }
+  .dock-head {
+    display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap;
+    border-bottom: 1px solid var(--panel-border); padding-bottom: 5px;
+  }
+  .dock-tabs { display: flex; gap: 4px; background: var(--card-bg); padding: 3px; border-radius: 9px; border: 1px solid var(--panel-border); }
+  .dock-tab {
+    border: none; background: transparent; color: var(--muted);
+    padding: 4px 10px; border-radius: 6.5px; font-size: 11.2px; font-weight: 700; cursor: pointer; transition: 0.14s;
+  }
+  .dock-tab:hover { color: var(--text); }
+  .dock-tab.active { background: var(--panel); color: var(--accent); box-shadow: 0 1px 4px rgba(0,0,0,0.09); }
+  .dock-utils { display: flex; align-items: center; gap: 3.5px; flex-wrap: wrap; }
+  .dock-row { display: flex; align-items: center; gap: 5px; flex-wrap: wrap; justify-content: center; }
+  .dock-pane { display: none; align-items: center; gap: 5px; flex-wrap: wrap; justify-content: center; }
+  .dock-pane.active { display: flex; }
+  .dock-subrow {
+    display: none; align-items: center; gap: 6px; flex-wrap: wrap; justify-content: center;
+    padding-top: 5px; border-top: 1px dashed var(--panel-border);
+  }
+  .dock-subrow.show { display: flex; }
   .d-btn {
     border: 1px solid var(--panel-border); background: var(--btn-bg); color: var(--text);
     padding: 5px 8px; border-radius: 7px; font-size: 11.1px; font-weight: 600; cursor: pointer;
@@ -244,26 +264,25 @@
 </style>
 </head>
 <body>
-<div id="loading"><div class="spin"></div><div style="font-size:13px;">Zone 1 v21 — Yatay Halka Z-Kilidi, Tel+Nokta Modu &amp; Tekla Düğüm Taşıma Yükleniyor...</div></div>
+<div id="loading"><div class="spin"></div><div style="font-size:13px;">Zone 1 v22 — Sade Sekmeli CAD Menüsü &amp; Akıllı Oto-Örgü Yükleniyor...</div></div>
 <div id="canvas-wrap"></div>
 
 <button id="toggle-panel-btn" title="Paneli Aç / Kapat">☰ Panel</button>
 
 <div id="topbar">
-  <button class="top-btn" id="btn-t9" onclick="switchMode('t9')"><span class="dot" style="background:#16a34a"></span>1 · Mevcut T9</button>
-  <button class="top-btn active-rev" id="btn-alta" onclick="switchMode('alta')"><span class="dot" style="background:#ea580c"></span>2 · Yeni Kabuk (Onaylı)</button>
+  <button class="top-btn" id="btn-t9" onclick="switchMode('t9')"><span class="dot" style="background:#16a34a"></span>1 · T9</button>
+  <button class="top-btn active-rev" id="btn-alta" onclick="switchMode('alta')"><span class="dot" style="background:#ea580c"></span>2 · Yeni Kabuk</button>
   <div class="sep"></div>
-  <button class="top-btn" id="btn-boxsel" onclick="toggleBoxSelectMode()" title="Kutuyla Çoklu Çubuk Seçimi (B): Soldan sağa = içeridekiler, sağdan sola = kesişenler">⬚ Kutu Seç</button>
-  <button class="top-btn" id="btn-nodemove" onclick="toggleNodeMoveMode()" title="Tekla Düğüm Seç &amp; Taşı (N): Düğümleri pencereyle (veya her an AltGr+Sürükle ile) seçip 3B taşı">✥ Düğüm Taşı</button>
   <button class="top-btn" id="btn-wire-top" onclick="toggleWireBtn()" title="Analitik Tel Çerçeve + Düğüm Noktaları Modu (W)">⫯ Tel+Nokta</button>
-  <button class="top-btn" id="btn-makas" onclick="toggleMakasMode()" title="Taralı Kesit Düzlemi / Clipping Plane (M)">✂ Makas</button>
-  <button class="top-btn" id="btn-draw" onclick="toggleDrawMode()" title="Parametrik Meridyen, Çatallama, Manuel Örgü &amp; Özellik Aktar (D)">✏ 3B Çiz</button>
-  <button class="top-btn" id="btn-save-top" onclick="saveWorkspaceJson()" title="Tüm revizyonları SAP2000 aktarımı ve sonradan devam için .json olarak kaydet (Ctrl+S)">💾 Kaydet</button>
-  <button class="top-btn" id="btn-load-top" onclick="triggerLoadJson()" title="Daha önce kaydettiğiniz .json revizyon dosyasını geri yükle">📂 Yükle</button>
-  <input type="file" id="load-json-input" accept=".json" style="display:none;" onchange="handleLoadJsonFile(this)" />
-  <div class="sep"></div>
   <button class="top-btn active-cam" id="btn-persp" onclick="setProjection('persp')" title="Perspektif (P)">Persp</button>
   <button class="top-btn" id="btn-ortho" onclick="setProjection('ortho')" title="Ortogonal (O)">Orto</button>
+  <button class="top-btn" id="btn-makas" onclick="toggleMakasMode()" title="Taralı Kesit Düzlemi / Clipping Plane (M)">✂ Kesit</button>
+  <div class="sep"></div>
+  <button class="top-btn" id="btn-draw" onclick="toggleDrawMode()" title="Düzenleme, Meridyen, Çapraz &amp; Grup Stüdyosu (D)">✏ Düzenle</button>
+  <div class="sep"></div>
+  <button class="top-btn" id="btn-save-top" onclick="saveWorkspaceJson()" title="Tüm revizyonları SAP2000 aktarımı için .json kaydet (Ctrl+S)">💾 Kaydet</button>
+  <button class="top-btn" id="btn-load-top" onclick="triggerLoadJson()" title="Kayıtlı .json dosyasını geri yükle">📂 Yükle</button>
+  <input type="file" id="load-json-input" accept=".json" style="display:none;" onchange="handleLoadJsonFile(this)" />
 </div>
 
 <div id="mode-banner"></div>
@@ -300,69 +319,101 @@
   </div>
 </div>
 
-<!-- ✏ Floating Parametric Vertical Knife-Slice Meridian, Fork, Manual Weave & Group Toolbar -->
+<!-- ✏ Clean, Logical 3-Tab Bottom CAD Dock -->
 <div id="draw-bar">
-  <button class="d-btn param-on" id="dt-rad" onclick="setDrawTool('rad')" title="1. Seçenek — 1 Tık: Mesnet merkezinden ve seçtiğiniz düğümden geçen pürüzsüz düşey bıçak kesiği meridyeni">🔪 Mesnetten</button>
-  <button class="d-btn" id="dt-mer" onclick="setDrawTool('mer')" title="2. Seçenek — 2 Nokta: İki noktadan geçen tek düşey bıçak düzleminde pürüzsüz meridyen">🔪 2 Nokta</button>
-  <button class="d-btn" id="dt-zdir" onclick="setDrawTool('zdir')" title="3. Seçenek — Z Doğrultusunda Meridyen: Kabuğa dik en dik Z inişi, Çubuk+Z veya X-Z / Y-Z düşey kesiti">↕ Z Doğrultusu</button>
-  <span class="n-step" id="zdir-sub" style="display:none;" title="Z Doğrultusu Alt Modu (Q/E: ±5° · R: 90° dik çevir)">
-    <button id="zs-auto" style="width:auto;padding:0 5px;font-size:10.5px;background:rgba(2,132,199,0.2);color:var(--accent);" onclick="setZDirMode('auto')">Dik Z</button>
-    <button id="zs-bar"  style="width:auto;padding:0 5px;font-size:10.5px;" onclick="setZDirMode('bar')" title="Planda seçtiğiniz bir çubuğun (makas/kiriş) doğrultusu + Z ekseni düzleminde meridyen">📏 Çubuk+Z</button>
-    <button id="zs-xz"   style="width:auto;padding:0 5px;font-size:10.5px;" onclick="setZDirMode('xz')">X-Z</button>
-    <button id="zs-yz"   style="width:auto;padding:0 5px;font-size:10.5px;" onclick="setZDirMode('yz')">Y-Z</button>
-    <button id="zs-repick" style="display:none;width:auto;padding:0 5px;font-size:10.5px;color:#ea580c;" onclick="repickZBar()" title="Yeni referans çubuk seç">↻</button>
-  </span>
-  <button class="d-btn" id="dt-between" onclick="setDrawTool('between')" title="2 meridyen seç: arasını temizleyip N adet eşit radyal meridyen yerleştirir">⊞ Araya N</button>
-  <span class="n-step" title="İki meridyen arasına eklenecek meridyen sayısı (N)">
-    <button onclick="stepBetweenN(-1)">−</button>
-    <span id="between-n-val">3</span>
-    <button onclick="stepBetweenN(1)">+</button>
-  </span>
-  <button class="d-btn" id="dt-fork" onclick="setDrawTool('fork')" title="İstediğiniz meridyeni tıkladığınız düğüm veya kottan kesip sağ/sol komşulara V-çatal yapar">⑂ Çatalla</button>
-  <span class="n-step" id="fork-sub" style="display:none;" title="Çatallama Hedef Modu">
-    <button id="fs-auto" style="width:auto;padding:0 5px;font-size:10.5px;background:rgba(217,119,6,0.22);color:#b45309;" onclick="setForkMode('auto')" title="1 Tıkla alt gövdeyi kesip en yakın sağ/sol komşu meridyen düğümlerine otomatik V-çatal atar">⚡ Oto-Hedef</button>
-    <button id="fs-manual" style="width:auto;padding:0 5px;font-size:10.5px;" onclick="setForkMode('manual')" title="1. Tık: Çatallama noktası · 2. &amp; 3. Tık: Sol ve sağ hedef düğümleri kendiniz seçin">🎯 Manuel Hedef</button>
-  </span>
-  <button class="d-btn" id="dt-weave" onclick="setDrawTool('weave')" title="Meridyen tasarımını bitirince seçtiğiniz 2 veya daha fazla meridyenin arasını halka + X-çaprazla eksiksiz tamamlar!">🕸 Çapraz Ör</button>
-  <button class="d-btn ok" id="dt-weave-go" style="display:none;" onclick="commitWeaveSelected()" title="Seçili meridyenler arasının çaprazlarını şimdi ör (Enter)">✓ Çaprazları Tamamla</button>
-  <button class="d-btn" id="dt-manual" onclick="setDrawTool('manual')" title="Düğümden düğüme manuel çapraz, V-çatal, yatay halka, meridyen veya kemer çubuğu ör (2 tık veya zincir)">╱ Manuel Ör</button>
-  <span class="n-step" id="manual-sub" style="display:none;" title="Manuel Çubuk Tipi ve Modu">
-    <button id="ms-diag" style="width:auto;padding:0 5px;font-size:10.5px;background:rgba(124,58,237,0.2);color:#7c3aed;" onclick="setManualKind('diag')">Çapraz</button>
-    <button id="ms-vfork" style="width:auto;padding:0 5px;font-size:10.5px;" onclick="setManualKind('vfork')">V-Çatal</button>
-    <button id="ms-ring" style="width:auto;padding:0 5px;font-size:10.5px;" onclick="setManualKind('ring')">Halka</button>
-    <button id="ms-mer" style="width:auto;padding:0 5px;font-size:10.5px;" onclick="setManualKind('mer')">Meridyen</button>
-    <button id="ms-rim" style="width:auto;padding:0 5px;font-size:10.5px;" onclick="setManualKind('rim')">Kemer</button>
-    <button id="ms-zlock" style="width:auto;padding:0 5px;font-size:10.5px;border-left:1px solid var(--panel-border);" onclick="toggleManualZLock()" title="Açıkken 2. nokta 1. noktanın Z kotuna kilitlenir (kabuk yatay halkaları tam yatay ΔZ=0,00 m olur!)">🔒 Z Sabit</button>
-    <button id="ms-chain" style="width:auto;padding:0 5px;font-size:10.5px;border-left:1px solid var(--panel-border);" onclick="toggleManualChain()" title="Açıkken poliline gibi zincirleme devam eder; kapalıyken 2 tık = 1 çubuk">2-Tık</button>
-  </span>
-  <button class="d-btn" id="dt-match" onclick="setDrawTool('match')" title="Bir elemanın kesit ve grup özelliğini alıp tıkladığınız diğer elemanlara aktar (Özellik Fırçası)">🖌 Özellik Aktar</button>
-  <span class="n-step" id="match-sub" style="display:none;" title="Özellik Aktar Ayarları">
-    <button id="mt-sec" style="width:auto;padding:0 5px;font-size:10.5px;background:rgba(234,179,8,0.24);color:#a16207;" onclick="toggleMatchFlag('sec')" title="Kesit ve 3B profil boyutunu aktar">✓ Kesit</button>
-    <button id="mt-grp" style="width:auto;padding:0 5px;font-size:10.5px;background:rgba(234,179,8,0.24);color:#a16207;" onclick="toggleMatchFlag('grp')" title="Grup üyeliklerini ve rengini aktar">✓ Grup</button>
-    <button id="mt-repick" style="display:none;width:auto;padding:0 5px;font-size:10.5px;color:#ea580c;" onclick="repickMatchSource()" title="Yeni kaynak eleman seç">↻ Kaynak</button>
-  </span>
-  <button class="d-btn" id="dt-assign" onclick="setDrawTool('assign')" title="Tıkladığınız mevcut veya yeni elemanı seçili gruba taşı, ekle veya o gruptan çıkar">🏷 Gruba Ata</button>
-  <span class="n-step" id="assign-sub" style="display:none;" title="Grup İşlem Modu">
-    <button id="as-replace" style="width:auto;padding:0 5px;font-size:10.5px;background:rgba(124,58,237,0.2);color:#6d28d9;" onclick="setAssignMode('replace')" title="Elemanı seçili gruba taşır ve diğer gruplardan çıkarır">⇄ Taşı</button>
-    <button id="as-add" style="width:auto;padding:0 5px;font-size:10.5px;" onclick="setAssignMode('add')" title="Mevcut gruplarını koruyarak seçili gruba ekler">+ Ekle</button>
-    <button id="as-remove" style="width:auto;padding:0 5px;font-size:10.5px;" onclick="setAssignMode('remove')" title="Elemanı seçili gruptan siler / çıkarır">− Çıkar</button>
-  </span>
-  <select class="d-select" id="active-draw-grp" onchange="onActiveDrawGrpChange(this.value)" title="Yeni çizilecek elemanların veya 🏷 Gruba Ata aracının hedef grubu"></select>
-  <button class="d-btn" onclick="createCustomGroup()" title="Akıllı Grup listesine yeni özel grup ekle">+ Grup</button>
-  <button class="d-btn" id="dt-del" onclick="setDrawTool('del')" title="Mevcut veya yeni meridyeni / çubuğu tamamen sil">✕ Sil</button>
-  <button class="d-btn" id="dt-note" onclick="setDrawTool('note')" title="3B noktaya yazılı not bırak">✎ Not</button>
-  <div class="sep"></div>
-  <button class="d-btn on" id="dt-reweave" onclick="toggleReweave()" title="Meridyen eklerken çaprazları anında ör">⚡ Oto-Çapraz</button>
-  <button class="d-btn on" id="dt-delchain" onclick="toggleDelChain()" title="Silme ve grup atamada bağlı tüm meridyeni tek tıkta uygula">⛓ Tüm Meridyen</button>
-  <button class="d-btn on" id="dt-snap" onclick="toggleSnap()" title="Mevcut ve yeni tüm çelik düğümlere manyetik yapışma">🧲 Yakala</button>
-  <div class="sep"></div>
-  <button class="d-btn" onclick="undoDraw()" title="Geri Al (Ctrl+Z)">↩</button>
-  <button class="d-btn" onclick="clearDrawings()" title="Tüm çizimleri, çatallamaları ve grup değişikliklerini sıfırla">🗑</button>
-  <button class="d-btn ok" onclick="saveWorkspaceJson()" title="Değişiklikleri SAP2000'e aktarmak ve sonradan devam etmek için .json kaydet (Ctrl+S)">💾 Kaydet</button>
-  <button class="d-btn" onclick="triggerLoadJson()" title="Kayıtlı .json revizyonunu geri yükle">📂 Yükle</button>
-  <button class="d-btn" onclick="exportSketch(true)" title="Koordinat ve revizyon özetini panoya kopyala">📋 Özet</button>
-  <button class="d-btn" onclick="saveScreenshot()" title="PNG Ekran Görüntüsü İndir">📷 PNG</button>
-  <span id="save-status" style="font-size:10.3px;font-weight:600;color:#059669;padding:0 4px;"></span>
+  <!-- Row 1: Category Tabs + Universal Utilities -->
+  <div class="dock-head">
+    <div class="dock-tabs">
+      <button class="dock-tab active" id="dtab-edit" onclick="setDockTab('edit')">1 · Seç &amp; Düzenle</button>
+      <button class="dock-tab" id="dtab-mer"  onclick="setDockTab('mer')">2 · Meridyen</button>
+      <button class="dock-tab" id="dtab-web"  onclick="setDockTab('web')">3 · Çapraz &amp; Manuel</button>
+    </div>
+    <div class="dock-utils">
+      <button class="d-btn on" id="dt-reweave" onclick="toggleReweave()" title="Meridyen eklerken yatay halka ve çaprazları en mantıklı şekilde otomatik yeniden ör">⚡ Oto-Örgü</button>
+      <button class="d-btn on" id="dt-delchain" onclick="toggleDelChain()" title="Silme, özellik aktarma ve grup atamada bağlı tüm meridyeni tek tıkta uygula">⛓ Tüm Meridyen</button>
+      <button class="d-btn on" id="dt-snap" onclick="toggleSnap()" title="Mevcut ve yeni tüm çelik düğümlere manyetik yapışma">🧲 Yakala</button>
+      <div class="sep"></div>
+      <button class="d-btn" onclick="undoDraw()" title="Geri Al (Ctrl+Z)">↩</button>
+      <button class="d-btn" onclick="clearDrawings()" title="Tüm revizyonları sıfırla">🗑</button>
+      <button class="d-btn" onclick="exportSketch(true)" title="Revizyon özetini panoya kopyala">📋</button>
+      <button class="d-btn" onclick="saveScreenshot()" title="PNG Ekran Görüntüsü İndir">📷</button>
+      <span id="save-status" style="font-size:10.3px;font-weight:600;color:#059669;padding:0 3px;"></span>
+    </div>
+  </div>
+
+  <!-- Row 2: Active Tab Tools (only 3-6 crisp tools visible at once!) -->
+  <div class="dock-row">
+    <!-- Tab 1: Seç & Düzenle -->
+    <div class="dock-pane active" id="dpane-edit">
+      <button class="d-btn on" id="dt-select" onclick="setDrawTool('select')" title="Tıklayarak çoklu seçim yap (seçilen çubuğa tekrar tıklayınca çıkar)">↖ Seç</button>
+      <button class="d-btn" id="btn-boxsel" onclick="toggleBoxSelectMode()" title="Kutuyla Çoklu Çubuk Seçimi (B): Soldan→Sağa pencere, Sağdan→Sola kesişen">⬚ Kutu Seç</button>
+      <button class="d-btn" id="btn-nodemove" onclick="toggleNodeMoveMode()" title="Tekla Düğüm Seç &amp; Taşı (N veya her an AltGr+Sürükle)">✥ Düğüm Taşı</button>
+      <div class="sep"></div>
+      <button class="d-btn" id="dt-match" onclick="setDrawTool('match')" title="Bir elemanın kesit ve grup özelliğini alıp diğer elemanlara aktar">🖌 Özellik Aktar</button>
+      <button class="d-btn" id="dt-assign" onclick="setDrawTool('assign')" title="Elemanı seçili gruba taşı, ekle veya o gruptan çıkar">🏷 Grup Düzenle</button>
+      <button class="d-btn" id="dt-del" onclick="setDrawTool('del')" title="Mevcut veya yeni meridyeni / çubuğu tamamen sil">✕ Sil</button>
+    </div>
+
+    <!-- Tab 2: Meridyen -->
+    <div class="dock-pane" id="dpane-mer">
+      <button class="d-btn" id="dt-rad" onclick="setDrawTool('rad')" title="Mesnet merkezinden ve seçtiğiniz düğümden geçen düşey bıçak kesiği meridyeni">🔪 Mesnetten</button>
+      <button class="d-btn" id="dt-mer" onclick="setDrawTool('mer')" title="İki noktadan geçen tek düşey bıçak düzleminde meridyen">🔪 2 Nokta</button>
+      <button class="d-btn" id="dt-zdir" onclick="setDrawTool('zdir')" title="Kabuğa dik Z inişi, Çubuk+Z veya X-Z / Y-Z düşey kesiti">↕ Z Doğrultusu</button>
+      <button class="d-btn" id="dt-between" onclick="setDrawTool('between')" title="2 meridyen seç: arasını temizleyip N adet eşit radyal meridyen yerleştirir">⊞ Araya N</button>
+      <span class="n-step" title="İki meridyen arasına eklenecek meridyen sayısı (N)">
+        <button onclick="stepBetweenN(-1)">−</button>
+        <span id="between-n-val">3</span>
+        <button onclick="stepBetweenN(1)">+</button>
+      </span>
+      <button class="d-btn" id="dt-fork" onclick="setDrawTool('fork')" title="Meridyeni tıkladığınız düğüm veya kottan kesip sağ/sol komşulara V-çatal yapar">⑂ Çatalla</button>
+    </div>
+
+    <!-- Tab 3: Çapraz & Manuel -->
+    <div class="dock-pane" id="dpane-web">
+      <button class="d-btn" id="dt-weave" onclick="setDrawTool('weave')" title="Seçtiğiniz 2 veya daha fazla meridyenin arasını yatay halka + X-çaprazla eksiksiz tamamlar">🕸 Çapraz Ör</button>
+      <button class="d-btn ok" id="dt-weave-go" style="display:none;" onclick="commitWeaveSelected()" title="Seçili meridyenler arasının çaprazlarını şimdi ör (Enter)">✓ Tamamla</button>
+      <button class="d-btn" id="dt-manual" onclick="setDrawTool('manual')" title="Düğümden düğüme manuel çapraz, V-çatal, yatay halka (Z kilitli), meridyen veya kemer ör">╱ Manuel Çubuk</button>
+      <button class="d-btn" id="dt-note" onclick="setDrawTool('note')" title="3B noktaya yazılı not bırak">✎ Not</button>
+    </div>
+  </div>
+
+  <!-- Row 3: Contextual Sub-Options (shows ONLY options relevant to the active tool!) -->
+  <div class="dock-subrow" id="dock-subrow">
+    <span class="n-step" id="zdir-sub" style="display:none;" title="Z Doğrultusu Alt Modu (Q/E: ±5° · R: 90°)">
+      <button id="zs-auto" style="width:auto;padding:0 6px;font-size:10.6px;background:rgba(2,132,199,0.2);color:var(--accent);" onclick="setZDirMode('auto')">Dik Z</button>
+      <button id="zs-bar"  style="width:auto;padding:0 6px;font-size:10.6px;" onclick="setZDirMode('bar')">📏 Çubuk+Z</button>
+      <button id="zs-xz"   style="width:auto;padding:0 6px;font-size:10.6px;" onclick="setZDirMode('xz')">X-Z</button>
+      <button id="zs-yz"   style="width:auto;padding:0 6px;font-size:10.6px;" onclick="setZDirMode('yz')">Y-Z</button>
+      <button id="zs-repick" style="display:none;width:auto;padding:0 6px;font-size:10.6px;color:#ea580c;" onclick="repickZBar()" title="Yeni referans çubuk seç">↻</button>
+    </span>
+    <span class="n-step" id="fork-sub" style="display:none;" title="Çatallama Hedef Modu">
+      <button id="fs-auto" style="width:auto;padding:0 6px;font-size:10.6px;background:rgba(217,119,6,0.22);color:#b45309;" onclick="setForkMode('auto')">⚡ Oto-Hedef</button>
+      <button id="fs-manual" style="width:auto;padding:0 6px;font-size:10.6px;" onclick="setForkMode('manual')">🎯 Manuel Hedef</button>
+    </span>
+    <span class="n-step" id="manual-sub" style="display:none;" title="Manuel Çubuk Tipi ve Modu">
+      <button id="ms-diag"  style="width:auto;padding:0 6px;font-size:10.6px;background:rgba(124,58,237,0.2);color:#7c3aed;" onclick="setManualKind('diag')">Çapraz</button>
+      <button id="ms-vfork" style="width:auto;padding:0 6px;font-size:10.6px;" onclick="setManualKind('vfork')">V-Çatal</button>
+      <button id="ms-ring"  style="width:auto;padding:0 6px;font-size:10.6px;" onclick="setManualKind('ring')">Halka</button>
+      <button id="ms-mer"   style="width:auto;padding:0 6px;font-size:10.6px;" onclick="setManualKind('mer')">Meridyen</button>
+      <button id="ms-rim"   style="width:auto;padding:0 6px;font-size:10.6px;" onclick="setManualKind('rim')">Kemer</button>
+      <button id="ms-zlock" style="width:auto;padding:0 6px;font-size:10.6px;border-left:1px solid var(--panel-border);" onclick="toggleManualZLock()">🔓 Z Serbest</button>
+      <button id="ms-chain" style="width:auto;padding:0 6px;font-size:10.6px;border-left:1px solid var(--panel-border);" onclick="toggleManualChain()">2-Tık</button>
+    </span>
+    <span class="n-step" id="match-sub" style="display:none;" title="Özellik Aktar Ayarları">
+      <button id="mt-sec" style="width:auto;padding:0 6px;font-size:10.6px;background:rgba(234,179,8,0.24);color:#a16207;" onclick="toggleMatchFlag('sec')">✓ Kesit</button>
+      <button id="mt-grp" style="width:auto;padding:0 6px;font-size:10.6px;background:rgba(234,179,8,0.24);color:#a16207;" onclick="toggleMatchFlag('grp')">✓ Grup</button>
+      <button id="mt-repick" style="display:none;width:auto;padding:0 6px;font-size:10.6px;color:#ea580c;" onclick="repickMatchSource()">↻ Kaynak</button>
+    </span>
+    <span class="n-step" id="assign-sub" style="display:none;" title="Grup İşlem Modu">
+      <button id="as-replace" style="width:auto;padding:0 6px;font-size:10.6px;background:rgba(124,58,237,0.2);color:#6d28d9;" onclick="setAssignMode('replace')">⇄ Taşı</button>
+      <button id="as-add"     style="width:auto;padding:0 6px;font-size:10.6px;" onclick="setAssignMode('add')">+ Ekle</button>
+      <button id="as-remove"  style="width:auto;padding:0 6px;font-size:10.6px;" onclick="setAssignMode('remove')">− Çıkar</button>
+    </span>
+    <span id="grp-target-wrap" style="display:none;align-items:center;gap:4px;">
+      <select class="d-select" id="active-draw-grp" onchange="onActiveDrawGrpChange(this.value)" title="Hedef grup"></select>
+      <button class="d-btn" style="padding:4px 7px;font-size:10.8px;" onclick="createCustomGroup()" title="Yeni özel grup oluştur">+ Grup</button>
+    </span>
+  </div>
 </div>
 
 <!-- Export Modal -->
@@ -445,7 +496,7 @@
 
     <!-- TAB 3: KAMERA, İSTATİSTİK & TEMA -->
     <div class="sb-pane" id="pane-cam">
-      <div class="sec-title"><span>Zone 1 Özeti — v21</span><span style="color:#059669">13 PETAL</span></div>
+      <div class="sec-title"><span>Zone 1 Özeti — v22</span><span style="color:#059669">13 PETAL</span></div>
       <div class="stat-grid">
         <div class="stat-card"><div class="stat-lbl">Dış &amp; Yan Petaller</div><div class="stat-val" id="st-c1-a">—</div><div class="stat-sub" id="st-c1-t9">—</div></div>
         <div class="stat-card"><div class="stat-lbl">Tüm 13 Petal Kabuk</div><div class="stat-val" id="st-all-a">—</div><div class="stat-sub" id="st-all-t9">—</div></div>
@@ -995,8 +1046,10 @@ function applyLayers(rebuildMatrices = false) {
   });
   // Live multi-group & wing visibility for ALL newly drawn meridians, forks, manual bars & modified bars!
   if (typeof sketchGrp !== 'undefined') {
+    const activeEps = [];
     sketchGrp.children.forEach(ch => {
       if (!ch.userData || (!ch.userData.groupKey && !ch.userData.groups)) return;
+      if (ch.userData.isJointDot) return; // handled cleanly right below!
       if (ch.userData.suppressedByFork || ch.userData.deletedByUser) { ch.visible = false; return; }
       const gs = getMeshGroups(ch);
       let ok = gs.length ? gs.some(gk => !!grpVis[gk]) : !!grpVis['grupsuz'];
@@ -1005,7 +1058,19 @@ function applyLayers(rebuildMatrices = false) {
         if (wingFilter === 'neg' && (ch.userData.p1.y >  0.05 && ch.userData.p2.y >  0.05)) ok = false;
       }
       ch.visible = ok;
-      if (ok && (ch.userData.isManualBar || ch.userData.isSketchMeridian)) visBars++;
+      if (ok && (ch.userData.isManualBar || ch.userData.isSketchMeridian)) {
+        visBars++;
+        if (ch.userData.p1) activeEps.push(ch.userData.p1);
+        if (ch.userData.p2) activeEps.push(ch.userData.p2);
+      }
+    });
+    // ZERO ORPHAN DOTS: a joint sphere is visible ONLY if a visible bar still ends at its position!
+    sketchGrp.children.forEach(ch => {
+      if (!ch.userData || !ch.userData.isJointDot) return;
+      if (ch.userData.suppressedByFork || ch.userData.deletedByUser) { ch.visible = false; return; }
+      const gs = getMeshGroups(ch);
+      const grpOk = gs.length ? gs.some(gk => !!grpVis[gk]) : !!grpVis['grupsuz'];
+      ch.visible = grpOk && activeEps.some(ep => ep.distanceToSquared(ch.position) < 0.0049);
     });
   }
   document.getElementById('vis-count-badge').textContent = visBars.toLocaleString('tr-TR') + ' çubuk';
@@ -2002,7 +2067,8 @@ function solveVerticalKnifeMeridian(originXY_pos, dirXY_pos, lid, ySign, sMinRay
     nrm: new THREE.Vector3(nxW, nyW, 0).normalize(),
     v: new THREE.Vector3(vxW, vyW, 0).normalize(),
     pTop: pts[0], pBot: pts[pts.length - 1],
-    lid, deg: degW, originW: new THREE.Vector3(oxW, oyW, 0)
+    lid, deg: degW, originW: new THREE.Vector3(oxW, oyW, 0),
+    evalPtAtZ: ptAtZ
   };
 }
 
@@ -2102,32 +2168,33 @@ function solveTwoPointVerticalKnife(p1, p2) {
   return solveVerticalKnifeMeridian({ x: pLo.x, y: pLo.y }, dir, lid, ySign, -1.8, len + 7.5, [p1, p2]);
 }
 
-// Helper: weave FULL-HEIGHT horizontal rings + alternating X-diagonals between two ordered top->bot chains!
+// Structurally optimal bay weaver: matches dead-level horizontal rings (|dZ| <= 0.72 m) & well-proportioned alternating X-diagonals!
 function weaveTwoChains(chainA, chainB, bayIdx, objs) {
   let nR = 0, nD = 0;
   if (!chainA || !chainB || chainA.length < 2 || chainB.length < 2) return { nR, nD };
   const ringGrp = resolveTargetGroup('ring'), ringCol = getGroupDef(ringGrp).color;
   const diagGrp = resolveTargetGroup('diag'), diagCol = getGroupDef(diagGrp).color;
   const addWebBar = (pa, pb, rad, col, gk, sec, kl) => {
+    if (pa.distanceTo(pb) < 0.08) return;
     const tb = makeTubeBetween(pa, pb, rad, col);
-    tb.userData = { pickable: true, isManualBar: true, groupKey: gk, sec, kindLabel: kl, barRadius: rad, p1: pa.clone(), p2: pb.clone() };
+    tb.userData = { pickable: true, isManualBar: true, groups: [gk], groupKey: gk, sec, kindLabel: kl, barRadius: rad, p1: pa.clone(), p2: pb.clone() };
     sketchGrp.add(tb); objs.push(tb);
   };
-  // Ensure chainA is the one with >= nodes so no bay is skipped
   const A = (chainA.length >= chainB.length) ? chainA : chainB;
   const B = (chainA.length >= chainB.length) ? chainB : chainA;
   const matched = A.map((qa, idx) => {
-    if (idx === 0) return B[0]; // Always anchor top rim bay!
-    if (idx === A.length - 1 && Math.abs(qa.z - B[B.length - 1].z) < 1.8) return B[B.length - 1];
-    let best = null, bd = 1.35;
+    if (idx === 0 && Math.abs(qa.z - B[0].z) < 1.35 && qa.distanceTo(B[0]) < 7.8) return B[0];
+    if (idx === A.length - 1 && Math.abs(qa.z - B[B.length - 1].z) < 1.35 && qa.distanceTo(B[B.length - 1]) < 7.8) return B[B.length - 1];
+    let best = null, bd = 0.75;
     for (const qb of B) {
       const dz = Math.abs(qb.z - qa.z);
-      if (dz < bd && qa.distanceTo(qb) < 7.5) { bd = dz; best = qb; }
+      if (dz < bd && qa.distanceTo(qb) < 7.8) { bd = dz; best = qb; }
     }
     return best;
   });
   for (let i = 0; i < A.length; i++) {
-    if (i > 0 && i < A.length - 1 && matched[i]) {
+    // Only place a horizontal ring when endpoints are cleanly matched (|dZ| <= 0.75 m -> truly horizontal!)
+    if (i > 0 && i < A.length - 1 && matched[i] && Math.abs(A[i].z - matched[i].z) <= 0.75) {
       addWebBar(A[i], matched[i], 0.072, ringCol, ringGrp, 'O_140x6,0', 'Yatay Halka');
       nR++;
     }
@@ -2135,18 +2202,29 @@ function weaveTwoChains(chainA, chainB, bayIdx, objs) {
       const m0 = matched[i], m1 = matched[i+1];
       if (m0 && m1) {
         if (m0.distanceTo(m1) > 0.08) {
-          const even = ((i + bayIdx) % 2 === 0);
-          const da = even ? A[i] : m0;
-          const db = even ? m1 : A[i+1];
-          addWebBar(da, db, 0.068, diagCol, diagGrp, 'O_140x6,0', 'Çapraz');
+          // Compare both quad diagonals: keep clean alternating chevron unless opposite is significantly better-proportioned!
+          const L1 = A[i].distanceTo(m1), L2 = m0.distanceTo(A[i+1]);
+          let useFirst = ((i + bayIdx) % 2 === 0);
+          if (useFirst && L1 > L2 * 1.32) useFirst = false;
+          else if (!useFirst && L2 > L1 * 1.32) useFirst = true;
+          addWebBar(useFirst ? A[i] : m0, useFirst ? m1 : A[i+1], 0.068, diagCol, diagGrp, 'O_140x6,0', 'Çapraz');
           nD++;
         } else {
           addWebBar(A[i+1], m0, 0.068, diagCol, diagGrp, 'O_140x6,0', 'Çapraz');
           nD++;
         }
       } else if (m0 && !m1) {
-        addWebBar(A[i+1], m0, 0.068, diagCol, diagGrp, 'O_140x6,0', 'Çapraz');
-        nD++;
+        // Tapered bottom triangle when A extends below B
+        if (A[i+1].distanceTo(m0) < 7.8) {
+          addWebBar(A[i+1], m0, 0.068, diagCol, diagGrp, 'O_140x6,0', 'Çapraz');
+          nD++;
+        }
+      } else if (!m0 && m1) {
+        // Tapered top triangle when A starts above B
+        if (A[i].distanceTo(m1) < 7.8) {
+          addWebBar(A[i], m1, 0.068, diagCol, diagGrp, 'O_140x6,0', 'Çapraz');
+          nD++;
+        }
       }
     }
   }
@@ -2354,16 +2432,16 @@ function commitFork(info, targetPts) {
   }
 
   // 2. Create clean V-fork legs (O_273x10,0) from pF down to each target node!
-  const jDot = new THREE.Mesh(new THREE.SphereGeometry(0.18, 12, 12), new THREE.MeshBasicMaterial({ color: grpDef.color }));
-  jDot.position.copy(pF); jDot.userData = { groupKey: grpKey };
+  const jDot = new THREE.Mesh(new THREE.SphereGeometry(0.065, 10, 10), new THREE.MeshBasicMaterial({ color: grpDef.color }));
+  jDot.position.copy(pF); jDot.userData = { isJointDot: true, groups: [grpKey], groupKey: grpKey };
   sketchGrp.add(jDot); objs.push(jDot);
 
   for (const tp of targetPts) {
     const leg = makeTubeBetween(pF, tp, 0.136, grpDef.color);
-    leg.userData = { pickable: true, isManualBar: true, isForkLeg: true, groupKey: grpKey, sec: 'O_273x10,0', kindLabel: 'V-Çatal Kolu', barRadius: 0.136, p1: pF.clone(), p2: tp.clone() };
+    leg.userData = { pickable: true, isManualBar: true, isForkLeg: true, groups: [grpKey], groupKey: grpKey, sec: 'O_273x10,0', kindLabel: 'V-Çatal Kolu', barRadius: 0.136, p1: pF.clone(), p2: tp.clone() };
     sketchGrp.add(leg); objs.push(leg);
-    const td = new THREE.Mesh(new THREE.SphereGeometry(0.15, 10, 10), new THREE.MeshBasicMaterial({ color: grpDef.color }));
-    td.position.copy(tp); td.userData = { groupKey: grpKey };
+    const td = new THREE.Mesh(new THREE.SphereGeometry(0.065, 10, 10), new THREE.MeshBasicMaterial({ color: grpDef.color }));
+    td.position.copy(tp); td.userData = { isJointDot: true, groups: [grpKey], groupKey: grpKey };
     sketchGrp.add(td); objs.push(td);
   }
 
@@ -2486,11 +2564,11 @@ function addManualBarSegment(p1, p2) {
   const grpKey = resolveTargetGroup(pr.defGrp);
   const grpDef = getGroupDef(grpKey);
   const tb = makeTubeBetween(p1, p2, pr.r, grpDef.color);
-  tb.userData = { pickable: true, isManualBar: true, groupKey: grpKey, sec: pr.sec, kindLabel: pr.label, barRadius: pr.r, p1: p1.clone(), p2: p2.clone() };
-  const d1 = new THREE.Mesh(new THREE.SphereGeometry(Math.max(0.11, pr.r * 1.05), 10, 10), new THREE.MeshBasicMaterial({ color: grpDef.color }));
-  d1.position.copy(p1); d1.userData = { groupKey: grpKey };
-  const d2 = new THREE.Mesh(new THREE.SphereGeometry(Math.max(0.11, pr.r * 1.05), 10, 10), new THREE.MeshBasicMaterial({ color: grpDef.color }));
-  d2.position.copy(p2); d2.userData = { groupKey: grpKey };
+  tb.userData = { pickable: true, isManualBar: true, groups: [grpKey], groupKey: grpKey, sec: pr.sec, kindLabel: pr.label, barRadius: pr.r, p1: p1.clone(), p2: p2.clone() };
+  const d1 = new THREE.Mesh(new THREE.SphereGeometry(Math.min(0.07, pr.r * 0.9), 10, 10), new THREE.MeshBasicMaterial({ color: grpDef.color }));
+  d1.position.copy(p1); d1.userData = { isJointDot: true, groups: [grpKey], groupKey: grpKey };
+  const d2 = new THREE.Mesh(new THREE.SphereGeometry(Math.min(0.07, pr.r * 0.9), 10, 10), new THREE.MeshBasicMaterial({ color: grpDef.color }));
+  d2.position.copy(p2); d2.userData = { isJointDot: true, groups: [grpKey], groupKey: grpKey };
   sketchGrp.add(tb, d1, d2);
   sketchItems.push({ type: 'manual', kind: manualKind, kindLabel: pr.label, sec: pr.sec, grpKey, p1: p1.clone(), p2: p2.clone(), objs: [tb, d1, d2], suppressed: [] });
   applyLayers(false);
@@ -2583,13 +2661,18 @@ function getSpecChainSegments(spec, useChain) {
 function setBoxSelectMode(on) {
   boxSelectAcik = on;
   if (on && makasAcik) setMakasMode(false);
-  if (on && drawAcik) setDrawMode(false);
   if (on && nodeMoveMode) setNodeMoveMode(false);
+  if (on && drawAcik && drawTool !== 'select') {
+    cancelManualFirst(); cancelMerFirst(); cancelForkState(); clearBetweenHighlight(); clearWeaveSelection(); clearHoverGlow();
+    drawTool = 'select';
+    document.querySelectorAll('#draw-bar .d-btn').forEach(b => { if (b.id && b.id.startsWith('dt-') && !['dt-reweave','dt-delchain','dt-snap'].includes(b.id)) b.className = 'd-btn'; });
+  }
   const btn = document.getElementById('btn-boxsel');
-  if (btn) btn.className = 'top-btn' + (on ? ' active-draw' : '');
+  if (btn) btn.className = 'd-btn' + (on ? ' on' : '');
   dom.style.cursor = on ? 'crosshair' : (drawAcik || makasAcik || nodeMoveMode ? 'crosshair' : 'default');
-  if (on) showBanner('⬚ Kutu Seçim Modu: Sol sürükleyip kutu çizin (Soldan→Sağa: içeridekiler · Sağdan→Sola: kesişenler) · Çıkmak için B veya Esc');
-  else if (!drawAcik && !makasAcik && !nodeMoveMode) showBanner('');
+  if (on) showBanner('⬚ Kutu Seçim: Sol sürükleyip kutu çizin (Soldan→Sağa: içeridekiler · Sağdan→Sola: kesişenler) · B veya Esc: Çık');
+  else if (drawAcik) showBanner(drawBannerText());
+  else if (!makasAcik && !nodeMoveMode) showBanner('');
 }
 function toggleBoxSelectMode() { setBoxSelectMode(!boxSelectAcik); }
 
@@ -3015,14 +3098,19 @@ function clearSelectedNodes() {
 function setNodeMoveMode(on) {
   nodeMoveMode = on;
   if (on && makasAcik) setMakasMode(false);
-  if (on && drawAcik) setDrawMode(false);
   if (on && boxSelectAcik) setBoxSelectMode(false);
+  if (on && drawAcik && drawTool !== 'select') {
+    cancelManualFirst(); cancelMerFirst(); cancelForkState(); clearBetweenHighlight(); clearWeaveSelection(); clearHoverGlow();
+    drawTool = 'select';
+    document.querySelectorAll('#draw-bar .d-btn').forEach(b => { if (b.id && b.id.startsWith('dt-') && !['dt-reweave','dt-delchain','dt-snap'].includes(b.id)) b.className = 'd-btn'; });
+  }
   if (!on) { nodeMovePickStage = 0; nodeMoveRefPt = null; clearMovePreview(); }
   const btn = document.getElementById('btn-nodemove');
-  if (btn) btn.className = 'top-btn' + (on ? ' active-cut' : '');
+  if (btn) btn.className = 'd-btn' + (on ? ' param-on' : '');
   dom.style.cursor = on ? 'crosshair' : (drawAcik || makasAcik || boxSelectAcik ? 'crosshair' : 'default');
   if (on) showBanner('✥ Tekla Düğüm Seç & Taşı: Pencere çizerek (veya tıklayarak) düğüm seçin · Taşımak için sağdaki karttan ✥ 2-Tık Taşı veya ΔX/ΔY/ΔZ kullanın');
-  else if (!drawAcik && !makasAcik && !boxSelectAcik) showBanner('');
+  else if (drawAcik) showBanner(drawBannerText());
+  else if (!makasAcik && !boxSelectAcik) showBanner('');
 }
 function toggleNodeMoveMode() { setNodeMoveMode(!nodeMoveMode); }
 
@@ -3362,24 +3450,114 @@ function commitWeaveSelected() {
 
 let sketchChainSeq = 1;
 
-// --- CREATE SMOOTH VERTICAL KNIFE-SLICE MERIDIAN (from 1-click radial OR 2-point vertical plane!) ---
+// Find the SINGLE true Left neighbor meridian chain & SINGLE true Right neighbor meridian chain (existing + newly drawn!)
+function findLeftRightNeighborChains(pts, nrm, excludeChainId = -1) {
+  const pTop = pts[0], pBot = pts[pts.length - 1];
+  const pDist = (x, y) => (x - pTop.x)*nrm.x + (y - pTop.y)*nrm.y;
+  const minDistToNew = q => {
+    let m = 1e9;
+    for (const p of pts) { const d = p.distanceTo(q); if (d < m) m = d; }
+    return m;
+  };
+
+  // 1. Collect all distinct visible meridian chains (existing + sketch!)
+  const candidates = [];
+  const shellBars = getActiveShellBars(false);
+  const visitedBarKeys = new Set();
+  for (const item of shellBars) {
+    if (item.layerKey !== 'mer') continue;
+    const b = item.b, bk = barKey(b);
+    if (visitedBarKeys.has(bk)) continue;
+    // Quick bounding filter before tracing
+    const mx = 0.5*(b[0]+b[3]), my = 0.5*(b[1]+b[4]), mz = 0.5*(b[2]+b[5]);
+    if (mz < pBot.z - 4.0 || mz > pTop.z + 4.0) continue;
+    if (Math.abs(pDist(mx, my)) > 9.5) continue;
+    const ch = traceExistingMeridianChain(b);
+    for (const cb of ch.bars) visitedBarKeys.add(barKey(cb));
+    if (ch.pts.length >= 2) candidates.push(ch.pts);
+  }
+  // Also include all other visible newly drawn sketch meridians!
+  const seenSkCid = new Set();
+  sketchGrp.children.forEach(ch => {
+    if (!ch.visible || !ch.userData || !ch.userData.isSketchMeridian || !ch.userData.sketchChainPts) return;
+    const cid = ch.userData.sketchChainId;
+    if (cid === excludeChainId || seenSkCid.has(cid)) return;
+    seenSkCid.add(cid);
+    if (ch.userData.sketchChainPts.length >= 2) candidates.push(ch.userData.sketchChainPts);
+  });
+
+  // 2. Score each candidate chain by median signed lateral distance & 3D proximity in overlapping Z band
+  let bestL = null, bestLScore = 1e9;
+  let bestR = null, bestRScore = 1e9;
+  for (const cPts of candidates) {
+    const cTopZ = cPts[0].z, cBotZ = cPts[cPts.length - 1].z;
+    const ovLo = Math.max(pBot.z, cBotZ), ovHi = Math.min(pTop.z, cTopZ);
+    if (ovHi - ovLo < 1.1) continue;
+    const sides = [], d3s = [];
+    for (const q of cPts) {
+      if (q.z < ovLo - 0.6 || q.z > ovHi + 0.6) continue;
+      sides.push(pDist(q.x, q.y));
+      d3s.push(minDistToNew(q));
+    }
+    if (!sides.length) continue;
+    sides.sort((a,b) => a - b); d3s.sort((a,b) => a - b);
+    const sideMed = sides[Math.floor(sides.length / 2)];
+    const d3Med = d3s[Math.floor(d3s.length / 2)];
+    if (Math.abs(sideMed) < 0.35 || Math.abs(sideMed) > 7.5 || d3Med > 8.2) continue;
+    const score = d3Med + Math.abs(sideMed) * 0.35;
+    if (sideMed < 0 && score < bestLScore) { bestLScore = score; bestL = cPts; }
+    else if (sideMed > 0 && score < bestRScore) { bestRScore = score; bestR = cPts; }
+  }
+  return { leftChain: bestL, rightChain: bestR };
+}
+
+// --- CREATE SMOOTH VERTICAL KNIFE-SLICE MERIDIAN + SMART AUTO-REWEAVE WITH TRUE NEIGHBOR CHAINS! ---
 function commitKnifeMeridian(sl, labelTag, refPts) {
   if (!sl || sl.pts.length < 2) { showBanner('⚠ Bu konumda kabuk düzlemi bulunamadı, kabuk üzerinde bir düğüm seçin.'); return; }
-  const { pts, nrm, pTop, pBot, deg } = sl;
-  const objs = [], newlySuppressed = [];
-
+  let { pts, nrm, pTop, pBot, deg } = sl;
+  const objs = [], newlySuppressed = [], hiddenSketchWebs = [];
   const chainId = sketchChainSeq++;
+
+  // 1. If Auto-Weave is ON, detect true Left & Right neighbor chains FIRST so we can align ring Z levels cleanly!
+  let leftChain = null, rightChain = null;
+  if (autoReweave && curMode === 'alta') {
+    const nb = findLeftRightNeighborChains(pts, nrm, chainId);
+    leftChain = nb.leftChain; rightChain = nb.rightChain;
+    if (sl.evalPtAtZ && (leftChain || rightChain)) {
+      const zCand = [pTop.z, pBot.z];
+      const pushZ = zk => {
+        if (zk <= pBot.z + 0.45 || zk >= pTop.z - 0.45) return;
+        if (zCand.every(z => Math.abs(z - zk) > 0.48)) zCand.push(zk);
+      };
+      // Prefer actual neighbor meridian ring elevations so horizontal rings stay dead-level!
+      if (leftChain) for (const q of leftChain) pushZ(q.z);
+      if (rightChain) for (const q of rightChain) pushZ(q.z);
+      for (const q of pts) pushZ(q.z);
+      zCand.sort((a,b) => b - a);
+      const zAligned = [zCand[0]];
+      for (let i = 1; i < zCand.length; i++) {
+        const zp = zAligned[zAligned.length - 1], zn = zCand[i];
+        if (zp - zn > 2.45) {
+          const ns = Math.ceil((zp - zn) / 2.0);
+          for (let k = 1; k < ns; k++) zAligned.push(zp - ((zp - zn) * k / ns));
+        }
+        zAligned.push(zn);
+      }
+      pts = zAligned.map((zk, idx) => idx === 0 ? pTop.clone() : (idx === zAligned.length - 1 ? pBot.clone() : sl.evalPtAtZ(zk)));
+    }
+  }
+
   const merGrp = resolveTargetGroup('mer');
   const merCol = getGroupDef(merGrp).color;
-  const itemObj = { type: 'mer', tag: labelTag, refPts, pTop, pBot, pts, deg, grpKey: merGrp, objs, suppressed: newlySuppressed };
+  const itemObj = { type: 'mer', tag: labelTag, refPts, pTop, pBot, pts, deg, grpKey: merGrp, objs, suppressed: newlySuppressed, hiddenSketchWebs };
   for (let i = 0; i < pts.length - 1; i++) {
     const t = makeTubeBetween(pts[i], pts[i+1], 0.165, merCol);
-    t.userData = { pickable: true, isSketchMeridian: true, sketchChainId: chainId, sketchChainPts: pts, sketchItem: itemObj, groupKey: merGrp, sec: 'O_356x12,5', kindLabel: labelTag, barRadius: 0.165, p1: pts[i].clone(), p2: pts[i+1].clone() };
+    t.userData = { pickable: true, isSketchMeridian: true, sketchChainId: chainId, sketchChainPts: pts, sketchItem: itemObj, groups: [merGrp], groupKey: merGrp, sec: 'O_356x12,5', kindLabel: labelTag, barRadius: 0.165, p1: pts[i].clone(), p2: pts[i+1].clone() };
     sketchGrp.add(t); objs.push(t);
   }
   for (const p of pts) {
-    const dot = new THREE.Mesh(new THREE.SphereGeometry(0.16, 10, 10), new THREE.MeshBasicMaterial({ color: merCol }));
-    dot.position.copy(p); dot.userData = { sketchChainId: chainId, groupKey: merGrp }; sketchGrp.add(dot); objs.push(dot);
+    const dot = new THREE.Mesh(new THREE.SphereGeometry(0.065, 10, 10), new THREE.MeshBasicMaterial({ color: merCol }));
+    dot.position.copy(p); dot.userData = { isJointDot: true, sketchChainId: chainId, groups: [merGrp], groupKey: merGrp }; sketchGrp.add(dot); objs.push(dot);
   }
 
   let info = '';
@@ -3389,51 +3567,38 @@ function commitKnifeMeridian(sl, labelTag, refPts) {
     const pDist = (x, y) => (x - pTop.x)*nrm.x + (y - pTop.y)*nrm.y;
     const minD = (x, y, z) => { let m = 1e9; for (const q of pts) { const d = Math.hypot(x-q.x, y-q.y, z-q.z); if (d < m) m = d; } return m; };
 
+    // Suppress ALL old existing crossing rings & diagonals strictly crossing the new meridian!
     for (const item of shellBars) {
       if (item.layerKey !== 'ring' && item.layerKey !== 'diag') continue;
       const b = item.b, mz = 0.5*(b[2]+b[5]);
       if (mz < minZ || mz > maxZ) continue;
-      if (pDist(b[0],b[1]) * pDist(b[3],b[4]) < -0.02 && minD(0.5*(b[0]+b[3]), 0.5*(b[1]+b[4]), mz) < 4.8) {
+      if (pDist(b[0],b[1]) * pDist(b[3],b[4]) < -0.02 && minD(0.5*(b[0]+b[3]), 0.5*(b[1]+b[4]), mz) < 5.4) {
         const bk = barKey(b);
         if (!suppressedBarKeys.has(bk)) { suppressedBarKeys.add(bk); newlySuppressed.push(bk); }
       }
     }
-    const candNodes = [], seenN = new Set();
-    for (const item of shellBars) {
-      if (item.layerKey !== 'mer') continue;
-      const b = item.b;
-      for (const [x,y,z] of [[b[0],b[1],b[2]], [b[3],b[4],b[5]]]) {
-        if (z < minZ - 0.8 || z > maxZ + 0.8) continue;
-        const d = pDist(x, y);
-        if (Math.abs(d) < 0.35 || Math.abs(d) > 6.5 || minD(x,y,z) > 6.8) continue;
-        const nk = `${Math.round(x*20)}_${Math.round(y*20)}_${Math.round(z*20)}`;
-        if (seenN.has(nk)) continue; seenN.add(nk);
-        candNodes.push({ x, y, z, d });
+    // Also cleanly hide old sketch crossing rings & diagonals spanning across the new meridian!
+    sketchGrp.children.forEach(ch => {
+      if (!ch.visible || !ch.userData || !ch.userData.isManualBar || !ch.userData.p1 || !ch.userData.p2) return;
+      if (objs.includes(ch)) return;
+      const gs = getMeshGroups(ch);
+      if (!gs.includes('ring') && !gs.includes('diag')) return;
+      const a = ch.userData.p1, b = ch.userData.p2, mz = 0.5*(a.z + b.z);
+      if (mz < minZ || mz > maxZ) return;
+      if (pDist(a.x, a.y) * pDist(b.x, b.y) < -0.02 && minD(0.5*(a.x+b.x), 0.5*(a.y+b.y), mz) < 5.4) {
+        ch.userData.deletedByUser = true; ch.visible = false;
+        hiddenSketchWebs.push(ch);
       }
-    }
-    const pickSide = sign => {
-      const sn = candNodes.filter(n => n.d * sign > 0);
-      if (!sn.length) return [];
-      const chain = [];
-      for (const q of pts) {
-        let best = null, bs = 1e9;
-        for (const n of sn) {
-          const dz = Math.abs(n.z - q.z); if (dz > 0.90) continue;
-          const dxy = Math.hypot(n.x - q.x, n.y - q.y); if (dxy > 5.8) continue;
-          if (dxy + dz * 2.5 < bs) { bs = dxy + dz * 2.5; best = n; }
-        }
-        if (best) chain.push(new THREE.Vector3(best.x, best.y, best.z));
-      }
-      return chain;
-    };
-    const rL = weaveTwoChains(pts, pickSide(-1), 0, objs);
-    const rR = weaveTwoChains(pts, pickSide(+1), 1, objs);
-    if (newlySuppressed.length) applyLayers(true);
-    info = ` · ${rL.nR+rR.nR} halka + ${rL.nD+rR.nD} çapraz örüldü`;
+    });
+
+    // Weave cleanly against the true Left & Right neighbor meridian chains!
+    const rL = leftChain  ? weaveTwoChains(pts, leftChain,  0, objs) : { nR: 0, nD: 0 };
+    const rR = rightChain ? weaveTwoChains(pts, rightChain, 1, objs) : { nR: 0, nD: 0 };
+    info = ` · ${rL.nR+rR.nR} yatay halka + ${rL.nD+rR.nD} çapraz otomatik örüldü`;
   }
   sketchItems.push(itemObj);
-  applyLayers(false);
-  showBanner(`🔪 ${labelTag} oluştu (düşey düzlem ${deg.toFixed(1)}° · 0,0 cm düzlemsel · ${pts.length} düğüm)${info}`);
+  applyLayers(newlySuppressed.length > 0);
+  showBanner(`🔪 ${labelTag} oluştu (düşey düzlem ${deg.toFixed(1)}° · ${pts.length} düğüm)${info}`);
 }
 
 // --- TRACE AN EXISTING MERIDIAN CHAIN FROM A CLICKED BAR ---
@@ -3541,8 +3706,8 @@ function buildBetweenMeridians(chainA, chainB, N) {
       sketchGrp.add(t); objs.push(t);
     }
     for (const p of sl.pts) {
-      const dot = new THREE.Mesh(new THREE.SphereGeometry(0.16, 10, 10), new THREE.MeshBasicMaterial({ color: betCol }));
-      dot.position.copy(p); dot.userData = { sketchChainId: cid, groupKey: betGrp }; sketchGrp.add(dot); objs.push(dot);
+      const dot = new THREE.Mesh(new THREE.SphereGeometry(0.065, 10, 10), new THREE.MeshBasicMaterial({ color: betCol }));
+      dot.position.copy(p); dot.userData = { isJointDot: true, sketchChainId: cid, groups: [betGrp], groupKey: betGrp }; sketchGrp.add(dot); objs.push(dot);
     }
   }
   allCurves.push(chainB.pts);
@@ -3746,8 +3911,19 @@ function setZDirMode(m) {
   if (drawAcik && drawTool === 'zdir') showBanner(drawBannerText());
 }
 
+let activeDockTab = 'edit';
+function setDockTab(tab) {
+  activeDockTab = tab;
+  ['edit','mer','web'].forEach(k => {
+    const tb = document.getElementById('dtab-' + k);
+    const pn = document.getElementById('dpane-' + k);
+    if (tb) tb.className = 'dock-tab' + (k === tab ? ' active' : '');
+    if (pn) pn.className = 'dock-pane' + (k === tab ? ' active' : '');
+  });
+}
 function drawBannerText() {
   const gTag = (activeDrawGrp && activeDrawGrp !== 'auto') ? ` · Grup: ${getGroupDef(activeDrawGrp).label}` : '';
+  if (drawTool === 'select') return '↖ Seç: Çubuklara tıklayarak çoklu seçim yapın · AltGr+Sürükle: Düğüm seç · Esc: Temizle';
   if (drawTool === 'rad') return `🔪 Mesnetten Meridyen (1 Tık): Mesnet merkezinden geçen düşey bıçak kesiği${gTag}`;
   if (drawTool === 'zdir') {
     if (zDirMode === 'bar' && !zBarDir) {
@@ -3836,10 +4012,19 @@ function setDrawTool(t) {
   if (drawTool === 'weave' && t !== 'weave') clearWeaveSelection();
   if (drawTool === 'zdir' && t !== 'zdir') clearZBarHighlight();
   if (drawTool === 'match' && t !== 'match') repickMatchSource();
+  if (boxSelectAcik) setBoxSelectMode(false);
+  if (nodeMoveMode) setNodeMoveMode(false);
   merPreviewGrp.visible = false;
   clearForkPreview();
   clearHoverGlow();
   drawTool = t;
+  // Auto-switch to the logical dock tab owning this tool!
+  if (['select','match','assign','del'].includes(t)) setDockTab('edit');
+  else if (['rad','mer','zdir','between','fork'].includes(t)) setDockTab('mer');
+  else setDockTab('web');
+
+  const btnSel = document.getElementById('dt-select');
+  if (btnSel) btnSel.className = 'd-btn' + (t === 'select' ? ' on' : '');
   document.getElementById('dt-rad').className     = 'd-btn' + (t === 'rad'     ? ' param-on' : '');
   document.getElementById('dt-mer').className     = 'd-btn' + (t === 'mer'     ? ' param-on' : '');
   document.getElementById('dt-zdir').className    = 'd-btn' + (t === 'zdir'    ? ' param-on' : '');
@@ -3851,16 +4036,21 @@ function setDrawTool(t) {
   document.getElementById('dt-assign').className  = 'd-btn' + (t === 'assign'  ? ' assign-on' : '');
   document.getElementById('dt-del').className     = 'd-btn' + (t === 'del'     ? ' del-on' : '');
   document.getElementById('dt-note').className    = 'd-btn' + (t === 'note'    ? ' on' : '');
-  const zsub = document.getElementById('zdir-sub');
-  if (zsub) zsub.style.display = (t === 'zdir') ? 'inline-flex' : 'none';
-  const fsub = document.getElementById('fork-sub');
-  if (fsub) fsub.style.display = (t === 'fork') ? 'inline-flex' : 'none';
-  const msub = document.getElementById('manual-sub');
-  if (msub) msub.style.display = (t === 'manual') ? 'inline-flex' : 'none';
-  const mtsub = document.getElementById('match-sub');
-  if (mtsub) mtsub.style.display = (t === 'match') ? 'inline-flex' : 'none';
-  const asub = document.getElementById('assign-sub');
-  if (asub) asub.style.display = (t === 'assign') ? 'inline-flex' : 'none';
+
+  const showZ = (t === 'zdir');
+  const showF = (t === 'fork');
+  const showM = (t === 'manual');
+  const showMt = (t === 'match');
+  const showAs = (t === 'assign');
+  const showGrp = ['assign','manual','rad','mer','zdir','fork','between'].includes(t);
+  const zsub = document.getElementById('zdir-sub'); if (zsub) zsub.style.display = showZ ? 'inline-flex' : 'none';
+  const fsub = document.getElementById('fork-sub'); if (fsub) fsub.style.display = showF ? 'inline-flex' : 'none';
+  const msub = document.getElementById('manual-sub'); if (msub) msub.style.display = showM ? 'inline-flex' : 'none';
+  const mtsub = document.getElementById('match-sub'); if (mtsub) mtsub.style.display = showMt ? 'inline-flex' : 'none';
+  const asub = document.getElementById('assign-sub'); if (asub) asub.style.display = showAs ? 'inline-flex' : 'none';
+  const gw = document.getElementById('grp-target-wrap'); if (gw) gw.style.display = showGrp ? 'inline-flex' : 'none';
+  const subRow = document.getElementById('dock-subrow');
+  if (subRow) subRow.className = 'dock-subrow' + ((showZ || showF || showM || showMt || showAs || showGrp) ? ' show' : '');
   if (drawAcik) showBanner(drawBannerText());
 }
 function toggleSnap() { snapEnabled = !snapEnabled; const el = document.getElementById('dt-snap'); el.className = 'd-btn' + (snapEnabled ? ' on' : ''); el.textContent = snapEnabled ? '🧲 Yakala' : '🧲 Kapalı'; }
@@ -3984,6 +4174,9 @@ function undoDraw() {
       renderSelectedNodes();
     }
   }
+  if (last.hiddenSketchWebs && last.hiddenSketchWebs.length) {
+    for (const hw of last.hiddenSketchWebs) { hw.userData.deletedByUser = false; hw.visible = true; }
+  }
   if (last.suppressed && last.suppressed.length) {
     for (const bk of last.suppressed) suppressedBarKeys.delete(bk);
     needMatrixRebuild = true;
@@ -4078,7 +4271,7 @@ function copyModalText() {
 function saveScreenshot() {
   renderer.render(scene, activeCam);
   const a = document.createElement('a'); a.href = renderer.domElement.toDataURL('image/png');
-  a.download = `zone1_v21_${new Date().toISOString().slice(11,19).replace(/:/g,'')}.png`; a.click();
+  a.download = `zone1_v22_${new Date().toISOString().slice(11,19).replace(/:/g,'')}.png`; a.click();
 }
 
 // =========================================================================
@@ -4367,8 +4560,8 @@ function loadWorkspaceFromObject(data, isAuto = false, fileName = '') {
           sketchGrp.add(m); objs.push(m);
         }
         for (const p of pts) {
-          const dot = new THREE.Mesh(new THREE.SphereGeometry(0.15, 10, 10), new THREE.MeshBasicMaterial({ color: getGroupDef(firstG).color }));
-          dot.position.copy(p); dot.userData = { sketchChainId: cid, groups: [firstG], groupKey: firstG };
+          const dot = new THREE.Mesh(new THREE.SphereGeometry(0.065, 10, 10), new THREE.MeshBasicMaterial({ color: getGroupDef(firstG).color }));
+          dot.position.copy(p); dot.userData = { isJointDot: true, sketchChainId: cid, groups: [firstG], groupKey: firstG };
           sketchGrp.add(dot); objs.push(dot);
         }
         sketchItems.push(itemObj);
@@ -4383,10 +4576,10 @@ function loadWorkspaceFromObject(data, isAuto = false, fileName = '') {
         const bW = s.bW || (s.barRadius || 0.08) * 2, hD = s.hD || bW, sc = s.shapeCode || 0;
         const m = makeTypedBarMesh(p1, p2, bW, hD, sc, col);
         m.userData = { pickable: true, isManualBar: true, isForkLeg: !!s.isForkLeg, isTypedMesh: true, groups: [...grps], groupKey: grps[0] || 'grupsuz', sec: s.sec || 'O_140x6,0', shapeCode: sc, bW, hD, barRadius: Math.max(bW, hD) * 0.5, kindLabel: s.kindLabel || 'Çubuk', p1, p2 };
-        const d1 = new THREE.Mesh(new THREE.SphereGeometry(Math.max(0.10, Math.max(bW, hD) * 0.52), 10, 10), new THREE.MeshBasicMaterial({ color: col }));
-        d1.position.copy(p1); d1.userData = { groups: [...grps], groupKey: grps[0] || 'grupsuz' };
-        const d2 = new THREE.Mesh(new THREE.SphereGeometry(Math.max(0.10, Math.max(bW, hD) * 0.52), 10, 10), new THREE.MeshBasicMaterial({ color: col }));
-        d2.position.copy(p2); d2.userData = { groups: [...grps], groupKey: grps[0] || 'grupsuz' };
+        const d1 = new THREE.Mesh(new THREE.SphereGeometry(0.06, 10, 10), new THREE.MeshBasicMaterial({ color: col }));
+        d1.position.copy(p1); d1.userData = { isJointDot: true, groups: [...grps], groupKey: grps[0] || 'grupsuz' };
+        const d2 = new THREE.Mesh(new THREE.SphereGeometry(0.06, 10, 10), new THREE.MeshBasicMaterial({ color: col }));
+        d2.position.copy(p2); d2.userData = { isJointDot: true, groups: [...grps], groupKey: grps[0] || 'grupsuz' };
         sketchGrp.add(m, d1, d2);
         sketchItems.push({ type: 'manual', kindLabel: s.kindLabel || 'Çubuk', sec: s.sec || 'O_140x6,0', grpKey: grps[0] || 'grupsuz', p1, p2, objs: [m, d1, d2], suppressed: [] });
       }
@@ -4617,6 +4810,10 @@ dom.addEventListener('pointermove', e => {
   // Hover snap + live preview for ✏ 3B Çiz
   if (drawAcik) {
     const hud = document.getElementById('snap-hud');
+    if (drawTool === 'select') {
+      snapSphere.visible = false; rubberTube.visible = false; merPreviewGrp.visible = false; clearForkPreview(); clearHoverGlow(); hud.style.display = 'none';
+      return;
+    }
     // Hover preview for ⑂ Çatalla (Step 1: hovering over any meridian!)
     if (drawTool === 'fork' && (forkMode === 'auto' || !forkState)) {
       snapSphere.visible = false; rubberTube.visible = false; merPreviewGrp.visible = false;
@@ -4784,6 +4981,7 @@ dom.addEventListener('pointerup', e => {
   }
 
   if (drawAcik) {
+    if (drawTool === 'select') { inspectClick(e); return; }
     if (drawTool === 'del') { deleteExistingMeridianOrBar(e); return; }
     if (drawTool === 'match') { matchPropsAtEvent(e); return; }
     if (drawTool === 'assign') { assignGroupAtEvent(e); return; }
@@ -5053,6 +5251,7 @@ window.addEventListener('resize', () => {
 
 setTheme('studio');
 renderMakasList();
+setDrawTool('select');
 switchMode('alta');
 tryRestoreAutoSave();
 flyTo('c1_s2side');
