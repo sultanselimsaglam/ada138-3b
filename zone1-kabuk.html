@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-<title>Zone 1 v18 — Parametrik Kabuk Stüdyosu (✨ Parlayan Seçim · 🖌 Özellik Aktar · 🏷 Grup Ekle/Çıkar · ⑂ Çatalla)</title>
+<title>Zone 1 v19 — Parametrik Kabuk Stüdyosu (✦ Eksen/Düğüm Vurgusu · 💾 Kaydet/Yükle · SAP2000 Hazır)</title>
 <style>
   :root {
     --panel: rgba(255, 255, 255, 0.93);
@@ -223,7 +223,7 @@
 </style>
 </head>
 <body>
-<div id="loading"><div class="spin"></div><div style="font-size:13px;">Zone 1 v18 — Parlayan Seçim, Özellik Aktarma &amp; Çoklu Grup Yönetimi Yükleniyor...</div></div>
+<div id="loading"><div class="spin"></div><div style="font-size:13px;">Zone 1 v19 — Eksen &amp; Düğüm Vurgusu, Kaydet/Yükle (SAP2000 Hazır) Yükleniyor...</div></div>
 <div id="canvas-wrap"></div>
 
 <button id="toggle-panel-btn" title="Paneli Aç / Kapat">☰ Panel</button>
@@ -233,7 +233,10 @@
   <button class="top-btn active-rev" id="btn-alta" onclick="switchMode('alta')"><span class="dot" style="background:#ea580c"></span>2 · Yeni Kabuk (Onaylı)</button>
   <div class="sep"></div>
   <button class="top-btn" id="btn-makas" onclick="toggleMakasMode()" title="Taralı Kesit Düzlemi / Clipping Plane (M)">✂ Makas</button>
-  <button class="top-btn" id="btn-draw" onclick="toggleDrawMode()" title="Parametrik Meridyen, Araya N Meridyen, Silme &amp; Poliline (D)">✏ 3B Çiz</button>
+  <button class="top-btn" id="btn-draw" onclick="toggleDrawMode()" title="Parametrik Meridyen, Çatallama, Manuel Örgü &amp; Özellik Aktar (D)">✏ 3B Çiz</button>
+  <button class="top-btn" id="btn-save-top" onclick="saveWorkspaceJson()" title="Tüm revizyonları SAP2000 aktarımı ve sonradan devam için .json olarak kaydet (Ctrl+S)">💾 Kaydet</button>
+  <button class="top-btn" id="btn-load-top" onclick="triggerLoadJson()" title="Daha önce kaydettiğiniz .json revizyon dosyasını geri yükle">📂 Yükle</button>
+  <input type="file" id="load-json-input" accept=".json" style="display:none;" onchange="handleLoadJsonFile(this)" />
   <div class="sep"></div>
   <button class="top-btn active-cam" id="btn-persp" onclick="setProjection('persp')" title="Perspektif (P)">Persp</button>
   <button class="top-btn" id="btn-ortho" onclick="setProjection('ortho')" title="Ortogonal (O)">Orto</button>
@@ -311,8 +314,11 @@
   <div class="sep"></div>
   <button class="d-btn" onclick="undoDraw()" title="Geri Al (Ctrl+Z)">↩</button>
   <button class="d-btn" onclick="clearDrawings()" title="Tüm çizimleri, çatallamaları ve grup değişikliklerini sıfırla">🗑</button>
-  <button class="d-btn ok" onclick="exportSketch(true)" title="Koordinat, çatallama, manuel örgü ve grup reçetesini panoya kopyala">📋 Kopyala</button>
+  <button class="d-btn ok" onclick="saveWorkspaceJson()" title="Değişiklikleri SAP2000'e aktarmak ve sonradan devam etmek için .json kaydet (Ctrl+S)">💾 Kaydet</button>
+  <button class="d-btn" onclick="triggerLoadJson()" title="Kayıtlı .json revizyonunu geri yükle">📂 Yükle</button>
+  <button class="d-btn" onclick="exportSketch(true)" title="Koordinat ve revizyon özetini panoya kopyala">📋 Özet</button>
   <button class="d-btn" onclick="saveScreenshot()" title="PNG Ekran Görüntüsü İndir">📷 PNG</button>
+  <span id="save-status" style="font-size:10.3px;font-weight:600;color:#059669;padding:0 4px;"></span>
 </div>
 
 <!-- Export Modal -->
@@ -395,7 +401,7 @@
 
     <!-- TAB 3: KAMERA, İSTATİSTİK & TEMA -->
     <div class="sb-pane" id="pane-cam">
-      <div class="sec-title"><span>Zone 1 Özeti — v18</span><span style="color:#059669">13 PETAL</span></div>
+      <div class="sec-title"><span>Zone 1 Özeti — v19</span><span style="color:#059669">13 PETAL</span></div>
       <div class="stat-grid">
         <div class="stat-card"><div class="stat-lbl">Dış &amp; Yan Petaller</div><div class="stat-val" id="st-c1-a">—</div><div class="stat-sub" id="st-c1-t9">—</div></div>
         <div class="stat-card"><div class="stat-lbl">Tüm 13 Petal Kabuk</div><div class="stat-val" id="st-all-a">—</div><div class="stat-sub" id="st-all-t9">—</div></div>
@@ -528,6 +534,7 @@ function syncCameras() {
   orthoCam.top = halfH; orthoCam.bottom = -halfH;
   orthoCam.position.set(px, py, pz); orthoCam.lookAt(target);
   orthoCam.updateProjectionMatrix();
+  if (glowGroupsReady) updateGlowMarkerScales();
 }
 syncCameras();
 
@@ -954,6 +961,7 @@ function applyLayers(rebuildMatrices = false) {
   document.getElementById('vis-count-badge').textContent = visBars.toLocaleString('tr-TR') + ' çubuk';
   snapCacheDirty = true;
   if (makaslar.length) updateCutOverlays();
+  if (typeof scheduleAutoSave === 'function' && !isRestoringWorkspace) scheduleAutoSave();
 }
 
 // =========================================================================
@@ -1574,30 +1582,127 @@ function makeTypedBarMesh(p1, p2, bW, hD, shapeCode, colorHex) {
   return m;
 }
 
-// Glowing 3D Highlight Groups (Selected Bar Glow + Source Brush Glow + Subtle Hover Glow!)
+// Crisp Structural Centerline + Start (I) / End (J) Node Highlight Groups!
+var glowGroupsReady = false;
 const selectGlowGrp = new THREE.Group(); selectGlowGrp.renderOrder = 95; scene.add(selectGlowGrp);
 const matchSrcGlowGrp = new THREE.Group(); matchSrcGlowGrp.renderOrder = 96; scene.add(matchSrcGlowGrp);
 const hoverGlowGrp = new THREE.Group(); hoverGlowGrp.renderOrder = 94; scene.add(hoverGlowGrp);
+glowGroupsReady = true;
 
-function renderGlowInto(grp, segs, coreHex, haloHex, coreOp = 0.88, haloOp = 0.34) {
+const geoNodeCore = new THREE.SphereGeometry(1.0, 14, 14);
+const geoNodeRing = new THREE.SphereGeometry(1.42, 14, 14);
+
+function makeMiniEndpointSprite(lbl, bgHex) {
+  const c = document.createElement('canvas'); c.width = c.height = 64;
+  const g = c.getContext('2d');
+  g.fillStyle = bgHex; g.beginPath(); g.arc(32, 32, 26, 0, Math.PI * 2); g.fill();
+  g.lineWidth = 5; g.strokeStyle = '#ffffff'; g.stroke();
+  g.fillStyle = '#ffffff'; g.font = 'bold 34px "Segoe UI", sans-serif';
+  g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(lbl, 32, 34);
+  const sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: new THREE.CanvasTexture(c), depthTest: false, transparent: true }));
+  sp.renderOrder = 99;
+  return sp;
+}
+
+function updateGlowMarkerScales() {
+  const rAxis = Math.max(0.018, Math.min(0.048, spherical.r * 0.00105));
+  const rNode = Math.max(0.085, Math.min(0.26,  spherical.r * 0.0052));
+  const rBadge = Math.max(0.28, Math.min(0.75,  spherical.r * 0.0155));
+  [selectGlowGrp, matchSrcGlowGrp, hoverGlowGrp].forEach(grp => {
+    grp.children.forEach(ch => {
+      if (!ch.userData) return;
+      if (ch.userData.isGlowAxis && ch.userData.p1 && ch.userData.p2) {
+        positionTube(ch, ch.userData.p1, ch.userData.p2, rAxis * (ch.userData.axisMult || 1.0));
+      } else if (ch.userData.isGlowNode) {
+        const k = rNode * (ch.userData.nodeMult || 1.0);
+        ch.scale.set(k, k, k);
+      } else if (ch.userData.isGlowBadge && ch.userData.anchorPt) {
+        ch.scale.set(rBadge, rBadge, 1);
+        ch.position.copy(ch.userData.anchorPt).add(new THREE.Vector3(0, 0, rNode * 2.2));
+      }
+    });
+  });
+}
+
+function renderGlowInto(grp, segs, axisHex, haloHex, coreOp = 0.96, haloOp = 0.22) {
   while (grp.children.length) {
     const c = grp.children.pop();
-    if (c.material) c.material.dispose();
+    if (c.material) {
+      if (c.material.map) c.material.map.dispose();
+      c.material.dispose();
+    }
   }
   if (!segs || !segs.length) return;
-  const coreMat = new THREE.MeshBasicMaterial({ color: coreHex, transparent: true, opacity: coreOp, depthTest: true, clippingPlanes: CLIP_PLANES });
-  const haloMat = new THREE.MeshBasicMaterial({ color: haloHex, transparent: true, opacity: haloOp, depthTest: false, depthWrite: false, clippingPlanes: CLIP_PLANES });
-  for (const s of segs) {
+  const showIJBadges = (grp === selectGlowGrp || grp === matchSrcGlowGrp) && segs.length === 1;
+  const rAxis = Math.max(0.018, Math.min(0.048, spherical.r * 0.00105));
+  const rNode = Math.max(0.085, Math.min(0.26,  spherical.r * 0.0052));
+  const rBadge = Math.max(0.28, Math.min(0.75,  spherical.r * 0.0155));
+
+  // 1. Crisp centerline axis through EVERY selected segment (visible right through the profile!)
+  //    + subtle profile wireframe outline so the actual steel shape stays crystal clear!
+  const axisMat = new THREE.MeshBasicMaterial({ color: axisHex, depthTest: false, transparent: true, opacity: coreOp, clippingPlanes: CLIP_PLANES });
+  const wireMat = new THREE.MeshBasicMaterial({ color: axisHex, wireframe: true, transparent: true, opacity: Math.min(0.28, haloOp), depthTest: true, clippingPlanes: CLIP_PLANES });
+  const nodeMap = new Map();
+  const addNode = (pt, role) => {
+    const k = `${Math.round(pt.x*50)}_${Math.round(pt.y*50)}_${Math.round(pt.z*50)}`;
+    if (!nodeMap.has(k)) nodeMap.set(k, { pt: pt.clone(), count: 1, role });
+    else { nodeMap.get(k).count++; nodeMap.get(k).role = 'mid'; }
+  };
+
+  for (let i = 0; i < segs.length; i++) {
+    const s = segs[i];
+    // Subtle wireframe over the real cross-section
     const sc = (s.shapeCode === 1 || s.shapeCode === 2) ? s.shapeCode : 0;
-    const bW = Math.max(0.08, s.bW || 0.22), hD = Math.max(0.08, s.hD || 0.22);
-    const mCore = new THREE.Mesh(GEOS[sc], coreMat.clone());
-    positionTypedBar(mCore, s.p1, s.p2, bW, hD, 1.24);
-    mCore.renderOrder = 95;
-    const mHalo = new THREE.Mesh(GEOS[sc], haloMat.clone());
-    positionTypedBar(mHalo, s.p1, s.p2, bW, hD, 1.58);
-    mHalo.renderOrder = 96;
-    grp.add(mCore, mHalo);
+    const bW = Math.max(0.06, s.bW || 0.20), hD = Math.max(0.06, s.hD || 0.20);
+    const mw = new THREE.Mesh(GEOS[sc], wireMat.clone());
+    positionTypedBar(mw, s.p1, s.p2, bW, hD, 1.04);
+    mw.renderOrder = 94;
+    grp.add(mw);
+
+    // Bright razor-sharp centerline axis (p1 -> p2)
+    const ax = new THREE.Mesh(geoUnitCyl, axisMat.clone());
+    positionTube(ax, s.p1, s.p2, rAxis);
+    ax.renderOrder = 97;
+    ax.userData = { isGlowAxis: true, p1: s.p1.clone(), p2: s.p2.clone(), axisMult: (grp === hoverGlowGrp ? 0.85 : 1.0) };
+    grp.add(ax);
+
+    addNode(s.p1, i === 0 ? 'start' : 'mid');
+    addNode(s.p2, i === segs.length - 1 ? 'end' : 'mid');
   }
+
+  // 2. Prominent Start (I = Emerald Green) & End (J = Coral Red) node markers with crisp white outer ring!
+  const ringMat = new THREE.MeshBasicMaterial({ color: 0xffffff, depthTest: false, transparent: true, opacity: 0.92, clippingPlanes: CLIP_PLANES });
+  let startPt = null, endPt = null;
+  if (segs.length === 1) {
+    startPt = segs[0].p1; endPt = segs[0].p2;
+  }
+  nodeMap.forEach(n => {
+    const isStart = (segs.length === 1 && n.pt.distanceTo(startPt) < 0.02) || (segs.length > 1 && n.count === 1 && n.role === 'start');
+    const isEnd   = (segs.length === 1 && n.pt.distanceTo(endPt) < 0.02)   || (segs.length > 1 && n.count === 1 && n.role === 'end');
+    const col = isStart ? 0x10b981 : (isEnd ? 0xf43f5e : axisHex);
+    const mult = (isStart || isEnd) ? 1.15 : 0.78;
+
+    const outer = new THREE.Mesh(geoNodeRing, ringMat.clone());
+    outer.position.copy(n.pt);
+    outer.scale.set(rNode * mult, rNode * mult, rNode * mult);
+    outer.renderOrder = 97;
+    outer.userData = { isGlowNode: true, nodeMult: mult };
+
+    const inner = new THREE.Mesh(geoNodeCore, new THREE.MeshBasicMaterial({ color: col, depthTest: false, transparent: true, opacity: 0.98, clippingPlanes: CLIP_PLANES }));
+    inner.position.copy(n.pt);
+    inner.scale.set(rNode * mult, rNode * mult, rNode * mult);
+    inner.renderOrder = 98;
+    inner.userData = { isGlowNode: true, nodeMult: mult };
+
+    grp.add(outer, inner);
+    if (showIJBadges && (isStart || isEnd)) {
+      const sp = makeMiniEndpointSprite(isStart ? 'I' : 'J', isStart ? '#059669' : '#e11d48');
+      sp.scale.set(rBadge, rBadge, 1);
+      sp.position.copy(n.pt).add(new THREE.Vector3(0, 0, rNode * 2.2));
+      sp.userData = { isGlowBadge: true, anchorPt: n.pt.clone() };
+      grp.add(sp);
+    }
+  });
 }
 function clearHoverGlow() { renderGlowInto(hoverGlowGrp, [], 0, 0); }
 function clearMatchSrcGlow() { renderGlowInto(matchSrcGlowGrp, [], 0, 0); }
@@ -3197,6 +3302,7 @@ function add3DNote(pt) {
   sp.position.copy(pt).add(new THREE.Vector3(0, 0, 0.7));
   sketchGrp.add(dot, sp);
   sketchItems.push({ type: 'note', pt: pt.clone(), text: txt.trim(), objs: [dot, sp], suppressed: [] });
+  scheduleAutoSave();
 }
 function undoDraw() {
   if (forkState) { cancelForkState(); showBanner(drawBannerText()); return; }
@@ -3349,7 +3455,354 @@ function copyModalText() {
 function saveScreenshot() {
   renderer.render(scene, activeCam);
   const a = document.createElement('a'); a.href = renderer.domElement.toDataURL('image/png');
-  a.download = `zone1_v18_${new Date().toISOString().slice(11,19).replace(/:/g,'')}.png`; a.click();
+  a.download = `zone1_v19_${new Date().toISOString().slice(11,19).replace(/:/g,'')}.png`; a.click();
+}
+
+// =========================================================================
+// 💾 KAYDET / YÜKLE & OTO-KAYIT (SAP2000 DOĞRUDAN AKTARIMA %100 HAZIR JSON!)
+// =========================================================================
+const AUTOSAVE_KEY = 'zone1_v19_autosave';
+let autoSaveTimer = null;
+var isRestoringWorkspace = false;
+
+function setSaveStatus(msg) {
+  const el = document.getElementById('save-status');
+  if (el) el.textContent = msg;
+}
+
+function serializeWorkspace() {
+  const r3 = v => Math.round(v * 1000) / 1000;
+  const custom_groups = GRP_DEFS.filter(g => g.custom).map(g => ({ key: g.key, label: g.label, color: g.color }));
+
+  // 1. Deleted existing bars (look up exact coordinates & section for SAP2000!)
+  const deleted_existing_bars = [];
+  if (suppressedBarKeys.size > 0) {
+    const foundDel = new Set();
+    const roots = [grpShared, curMode === 't9' ? grpT9 : grpRev];
+    roots.forEach(g => {
+      g.children.forEach(c => {
+        if (!c.userData || !c.userData.bars) return;
+        for (const b of c.userData.bars) {
+          const bk = barKey(b);
+          if (suppressedBarKeys.has(bk) && !foundDel.has(bk)) {
+            foundDel.add(bk);
+            deleted_existing_bars.push({
+              barKey: bk,
+              p1: [r3(b[0]), r3(b[1]), r3(b[2])],
+              p2: [r3(b[3]), r3(b[4]), r3(b[5])],
+              sec: DATA.sec_vocab[b[10]] || '',
+              layerKey: c.userData.layerKey || '',
+              role: ROLE_TR[b[9]] || ''
+            });
+          }
+        }
+      });
+    });
+    // Include any key not found in active mode
+    suppressedBarKeys.forEach(bk => {
+      if (!foundDel.has(bk)) deleted_existing_bars.push({ barKey: bk });
+    });
+  }
+
+  // 2. Modified existing bars (profile &/or multi-group changes for SAP2000!)
+  const modified_existing_bars = [];
+  modifiedExistingBars.forEach((rec, bk) => {
+    const b = rec.origBar;
+    const deleted = rec.mesh && rec.mesh.userData && rec.mesh.userData.deletedByUser;
+    if (deleted) return;
+    modified_existing_bars.push({
+      barKey: bk,
+      p1: [r3(b[0]), r3(b[1]), r3(b[2])],
+      p2: [r3(b[3]), r3(b[4]), r3(b[5])],
+      origSec: DATA.sec_vocab[b[10]] || '',
+      newSec: rec.sec || (DATA.sec_vocab[b[10]] || ''),
+      shapeCode: rec.shapeCode || 0,
+      bW: r3(rec.bW || b[6]),
+      hD: r3(rec.hD || b[7]),
+      origLayerKey: rec.origLayerKey || '',
+      roleIdx: rec.roleIdx || 0,
+      groups: [...rec.groups],
+      groupLabels: rec.groups.map(k => getGroupDef(k).label)
+    });
+  });
+
+  // 3. Added 3D bars (meridians, Araya N, V-forks, woven rings/diagonals, manual bars!)
+  const added_bars = [];
+  sketchGrp.children.forEach(ch => {
+    if (!ch.userData || !ch.userData.p1 || !ch.userData.p2) return;
+    if (ch.userData.isModifiedExisting) return;
+    if (ch.userData.suppressedByFork || ch.userData.deletedByUser) return;
+    if (!ch.userData.isManualBar && !ch.userData.isSketchMeridian) return;
+    const grps = [...getMeshGroups(ch)];
+    const r = ch.userData.barRadius || 0.12;
+    added_bars.push({
+      p1: [r3(ch.userData.p1.x), r3(ch.userData.p1.y), r3(ch.userData.p1.z)],
+      p2: [r3(ch.userData.p2.x), r3(ch.userData.p2.y), r3(ch.userData.p2.z)],
+      sec: ch.userData.sec || 'O_140x6,0',
+      shapeCode: ch.userData.shapeCode || 0,
+      bW: r3(ch.userData.bW || r * 2),
+      hD: r3(ch.userData.hD || r * 2),
+      barRadius: r3(r),
+      kindLabel: ch.userData.kindLabel || 'Çubuk',
+      groups: grps,
+      groupLabels: grps.map(k => getGroupDef(k).label),
+      isSketchMeridian: !!ch.userData.isSketchMeridian,
+      sketchChainId: ch.userData.sketchChainId || null,
+      isForkLeg: !!ch.userData.isForkLeg
+    });
+  });
+
+  // 4. 3D Notes
+  const notes = [];
+  for (const it of sketchItems) {
+    if (it.type === 'note' && it.pt) {
+      notes.push({ pt: [r3(it.pt.x), r3(it.pt.y), r3(it.pt.z)], text: it.text || '' });
+    }
+  }
+
+  return {
+    format: 'zone1_v19_sap2000_revizyon',
+    saved_at: new Date().toISOString(),
+    mode: curMode,
+    custom_groups,
+    deleted_existing_bars,
+    modified_existing_bars,
+    added_bars,
+    notes
+  };
+}
+
+function scheduleAutoSave() {
+  if (isRestoringWorkspace) return;
+  if (autoSaveTimer) clearTimeout(autoSaveTimer);
+  autoSaveTimer = setTimeout(() => {
+    autoSaveTimer = null;
+    try {
+      const snap = serializeWorkspace();
+      const total = snap.custom_groups.length + snap.deleted_existing_bars.length + snap.modified_existing_bars.length + snap.added_bars.length + snap.notes.length;
+      if (total === 0) {
+        localStorage.removeItem(AUTOSAVE_KEY);
+        setSaveStatus('');
+      } else {
+        localStorage.setItem(AUTOSAVE_KEY, JSON.stringify(snap));
+        setSaveStatus(`✓ Oto-kayıt (${snap.added_bars.length} yeni · ${snap.modified_existing_bars.length} düz · ${snap.deleted_existing_bars.length} sil)`);
+      }
+    } catch (err) {}
+  }, 260);
+}
+
+function saveWorkspaceJson() {
+  const snap = serializeWorkspace();
+  try { localStorage.setItem(AUTOSAVE_KEY, JSON.stringify(snap)); } catch (e) {}
+  const d = new Date();
+  const stamp = `${d.getFullYear()}${String(d.getMonth()+1).padStart(2,'0')}${String(d.getDate()).padStart(2,'0')}_${String(d.getHours()).padStart(2,'0')}${String(d.getMinutes()).padStart(2,'0')}`;
+  const fname = `zone1_revizyon_${stamp}.json`;
+  const blob = new Blob([JSON.stringify(snap, null, 2)], { type: 'application/json;charset=utf-8' });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url; a.download = fname; a.click();
+  setTimeout(() => URL.revokeObjectURL(url), 1500);
+  const msg = `💾 "${fname}" indirildi (${snap.added_bars.length} yeni çubuk · ${snap.modified_existing_bars.length} düzenleme · ${snap.deleted_existing_bars.length} silinen) — SAP2000 aktarımı için hazır!`;
+  setSaveStatus('✓ Dosya indirildi');
+  showBanner(msg);
+  setTimeout(() => showBanner(drawAcik ? drawBannerText() : ''), 4500);
+}
+
+function triggerLoadJson() {
+  const inp = document.getElementById('load-json-input');
+  if (inp) { inp.value = ''; inp.click(); }
+}
+
+function handleLoadJsonFile(inp) {
+  const file = inp && inp.files && inp.files[0];
+  if (!file) return;
+  const reader = new FileReader();
+  reader.onload = ev => {
+    try {
+      const data = JSON.parse(String(ev.target.result || '{}'));
+      loadWorkspaceFromObject(data, false, file.name);
+    } catch (err) {
+      alert('Dosya okunamadı: geçerli bir Zone 1 .json kayıt dosyası seçin.');
+    }
+  };
+  reader.readAsText(file, 'utf-8');
+}
+
+function loadWorkspaceFromObject(data, isAuto = false, fileName = '') {
+  if (!data || typeof data !== 'object') return;
+  isRestoringWorkspace = true;
+  try {
+    // 1. Reset current workspace cleanly without erasing localStorage
+    finishPolyline(); cancelMerFirst(); cancelManualFirst(); cancelForkState(); clearBetweenHighlight(); clearWeaveSelection(); repickMatchSource(); clearSelectionGlow(); clearHoverGlow();
+    for (const it of sketchItems) { if (it.objs) it.objs.forEach(o => sketchGrp.remove(o)); }
+    modifiedExistingBars.forEach(rec => { if (rec.mesh) sketchGrp.remove(rec.mesh); });
+    modifiedExistingBars.clear();
+    sketchItems.length = 0;
+    suppressedBarKeys.clear();
+
+    // Remove previous custom groups cleanly before restoring saved ones
+    for (let i = GRP_DEFS.length - 1; i >= 0; i--) {
+      if (GRP_DEFS[i].custom) { delete grpVis[GRP_DEFS[i].key]; GRP_DEFS.splice(i, 1); }
+    }
+    if (Array.isArray(data.custom_groups)) {
+      for (const cg of data.custom_groups) {
+        if (!cg.key || !cg.label) continue;
+        GRP_DEFS.push({ key: cg.key, label: cg.label, color: cg.color || '#e11d48', def: true, custom: true });
+        grpVis[cg.key] = true;
+        const mNum = String(cg.key).match(/custom_(\d+)/);
+        if (mNum) customGrpSeq = Math.max(customGrpSeq, parseInt(mNum[1], 10) + 1);
+      }
+      renderGroupListUI();
+    }
+
+    if (data.mode === 't9' || data.mode === 'alta') {
+      curMode = data.mode;
+      grpT9.visible = (curMode === 't9'); grpRev.visible = (curMode === 'alta');
+      document.getElementById('btn-t9').className   = 'top-btn' + (curMode === 't9'   ? ' active-t9'  : '');
+      document.getElementById('btn-alta').className = 'top-btn' + (curMode === 'alta' ? ' active-rev' : '');
+    }
+
+    // 2. Restore deleted existing bars
+    if (Array.isArray(data.deleted_existing_bars)) {
+      for (const d of data.deleted_existing_bars) {
+        if (d && d.barKey) suppressedBarKeys.add(d.barKey);
+      }
+    }
+
+    // Build lookup of existing bars by barKey for restoring modified bars
+    const existByKey = new Map();
+    [grpShared, curMode === 't9' ? grpT9 : grpRev].forEach(g => {
+      g.children.forEach(c => {
+        if (!c.userData || !c.userData.bars) return;
+        for (const b of c.userData.bars) existByKey.set(barKey(b), { b, layerKey: c.userData.layerKey });
+      });
+    });
+
+    // 3. Restore modified existing bars
+    if (Array.isArray(data.modified_existing_bars)) {
+      for (const mb of data.modified_existing_bars) {
+        if (!mb || !mb.p1 || !mb.p2) continue;
+        const p1 = new THREE.Vector3(mb.p1[0], mb.p1[1], mb.p1[2]);
+        const p2 = new THREE.Vector3(mb.p2[0], mb.p2[1], mb.p2[2]);
+        const grps = Array.isArray(mb.groups) ? mb.groups : [];
+        if (!grps.length) ensureGrupsuzGroup();
+        const col = grps.length ? getGroupDef(grps[0]).color : '#94a3b8';
+        const bW = mb.bW || 0.2, hD = mb.hD || 0.2, sc = mb.shapeCode || 0;
+        const found = existByKey.get(mb.barKey);
+        const origBar = found ? found.b : [mb.p1[0], mb.p1[1], mb.p1[2], mb.p2[0], mb.p2[1], mb.p2[2], bW, hD, sc, mb.roleIdx || 0, 0, -1];
+        const m = makeTypedBarMesh(p1, p2, bW, hD, sc, col);
+        m.userData = {
+          pickable: true, isManualBar: true, isModifiedExisting: true, isTypedMesh: true,
+          origBarKey: mb.barKey, origBar, origLayerKey: mb.origLayerKey || (found ? found.layerKey : 'mer'),
+          groups: [...grps], groupKey: grps[0] || 'grupsuz',
+          sec: mb.newSec || mb.origSec || '', shapeCode: sc, bW, hD,
+          barRadius: Math.max(bW, hD) * 0.5,
+          kindLabel: ROLE_TR[mb.roleIdx || 0] || 'Çubuk', p1, p2
+        };
+        sketchGrp.add(m);
+        modifiedExistingBars.set(mb.barKey, { mesh: m, origBar, origLayerKey: m.userData.origLayerKey, groups: [...grps], sec: m.userData.sec, bW, hD, shapeCode: sc, roleIdx: mb.roleIdx || 0 });
+        sketchItems.push({ type: 'modify_bars', reasonTag: 'YÜKLENEN DÜZENLEME', copySec: (mb.newSec !== mb.origSec), groupOp: 'replace', targetGroups: [...grps], srcSec: mb.newSec, sketchChanges: [], existingChanges: [{ bk: mb.barKey, mesh: m, origSec: mb.origSec, nextSec: mb.newSec, origGroups: [m.userData.origLayerKey], nextGroups: [...grps], p1, p2 }], objs: [], suppressed: [] });
+      }
+    }
+
+    // 4. Restore added bars (group meridian chains by sketchChainId so they remain 100% forkable & weavable!)
+    if (Array.isArray(data.added_bars)) {
+      const merChains = new Map();
+      const plainBars = [];
+      for (const ab of data.added_bars) {
+        if (ab.isSketchMeridian && ab.sketchChainId) {
+          if (!merChains.has(ab.sketchChainId)) merChains.set(ab.sketchChainId, []);
+          merChains.get(ab.sketchChainId).push(ab);
+        } else {
+          plainBars.push(ab);
+        }
+      }
+      merChains.forEach((segs, oldCid) => {
+        const cid = sketchChainSeq++;
+        const pts = [], seenP = new Set();
+        for (const s of segs) {
+          for (const arr of [s.p1, s.p2]) {
+            const pk = `${Math.round(arr[0]*20)}_${Math.round(arr[1]*20)}_${Math.round(arr[2]*20)}`;
+            if (!seenP.has(pk)) { seenP.add(pk); pts.push(new THREE.Vector3(arr[0], arr[1], arr[2])); }
+          }
+        }
+        pts.sort((a, b) => b.z - a.z);
+        const objs = [];
+        const firstG = (segs[0].groups && segs[0].groups[0]) || 'mer';
+        const itemObj = { type: 'mer', tag: segs[0].kindLabel || 'YÜKLENEN MERİDYEN', refPts: [], pTop: pts[0], pBot: pts[pts.length - 1], pts, deg: 0, grpKey: firstG, objs, suppressed: [] };
+        for (const s of segs) {
+          const p1 = new THREE.Vector3(s.p1[0], s.p1[1], s.p1[2]), p2 = new THREE.Vector3(s.p2[0], s.p2[1], s.p2[2]);
+          const grps = Array.isArray(s.groups) && s.groups.length ? s.groups : ['mer'];
+          const col = getGroupDef(grps[0]).color;
+          const bW = s.bW || (s.barRadius || 0.165) * 2, hD = s.hD || bW, sc = s.shapeCode || 0;
+          const m = makeTypedBarMesh(p1, p2, bW, hD, sc, col);
+          m.userData = { pickable: true, isSketchMeridian: true, isTypedMesh: true, sketchChainId: cid, sketchChainPts: pts, sketchItem: itemObj, groups: [...grps], groupKey: grps[0], sec: s.sec || 'O_356x12,5', shapeCode: sc, bW, hD, barRadius: Math.max(bW, hD) * 0.5, kindLabel: s.kindLabel || 'Meridyen', p1, p2 };
+          sketchGrp.add(m); objs.push(m);
+        }
+        for (const p of pts) {
+          const dot = new THREE.Mesh(new THREE.SphereGeometry(0.15, 10, 10), new THREE.MeshBasicMaterial({ color: getGroupDef(firstG).color }));
+          dot.position.copy(p); dot.userData = { sketchChainId: cid, groups: [firstG], groupKey: firstG };
+          sketchGrp.add(dot); objs.push(dot);
+        }
+        sketchItems.push(itemObj);
+      });
+
+      for (const s of plainBars) {
+        if (!s || !s.p1 || !s.p2) continue;
+        const p1 = new THREE.Vector3(s.p1[0], s.p1[1], s.p1[2]), p2 = new THREE.Vector3(s.p2[0], s.p2[1], s.p2[2]);
+        const grps = Array.isArray(s.groups) ? s.groups : ['diag'];
+        if (!grps.length) ensureGrupsuzGroup();
+        const col = grps.length ? getGroupDef(grps[0]).color : '#94a3b8';
+        const bW = s.bW || (s.barRadius || 0.08) * 2, hD = s.hD || bW, sc = s.shapeCode || 0;
+        const m = makeTypedBarMesh(p1, p2, bW, hD, sc, col);
+        m.userData = { pickable: true, isManualBar: true, isForkLeg: !!s.isForkLeg, isTypedMesh: true, groups: [...grps], groupKey: grps[0] || 'grupsuz', sec: s.sec || 'O_140x6,0', shapeCode: sc, bW, hD, barRadius: Math.max(bW, hD) * 0.5, kindLabel: s.kindLabel || 'Çubuk', p1, p2 };
+        const d1 = new THREE.Mesh(new THREE.SphereGeometry(Math.max(0.10, Math.max(bW, hD) * 0.52), 10, 10), new THREE.MeshBasicMaterial({ color: col }));
+        d1.position.copy(p1); d1.userData = { groups: [...grps], groupKey: grps[0] || 'grupsuz' };
+        const d2 = new THREE.Mesh(new THREE.SphereGeometry(Math.max(0.10, Math.max(bW, hD) * 0.52), 10, 10), new THREE.MeshBasicMaterial({ color: col }));
+        d2.position.copy(p2); d2.userData = { groups: [...grps], groupKey: grps[0] || 'grupsuz' };
+        sketchGrp.add(m, d1, d2);
+        sketchItems.push({ type: 'manual', kindLabel: s.kindLabel || 'Çubuk', sec: s.sec || 'O_140x6,0', grpKey: grps[0] || 'grupsuz', p1, p2, objs: [m, d1, d2], suppressed: [] });
+      }
+    }
+
+    // 5. Restore 3D Notes
+    if (Array.isArray(data.notes)) {
+      for (const nt of data.notes) {
+        if (!nt || !nt.pt || !nt.text) continue;
+        const pt = new THREE.Vector3(nt.pt[0], nt.pt[1], nt.pt[2]);
+        const dot = new THREE.Mesh(new THREE.SphereGeometry(0.17, 10, 10), new THREE.MeshBasicMaterial({ color: '#0f172a' }));
+        dot.position.copy(pt);
+        const sp = makeBadgeSprite('✎ ' + nt.text, '#0f172a', '#fde047');
+        sp.position.copy(pt).add(new THREE.Vector3(0, 0, 0.7));
+        sketchGrp.add(dot, sp);
+        sketchItems.push({ type: 'note', pt, text: nt.text, objs: [dot, sp], suppressed: [] });
+      }
+    }
+
+    applyLayers(true);
+    const nAdd = (data.added_bars || []).length;
+    const nMod = (data.modified_existing_bars || []).length;
+    const nDel = (data.deleted_existing_bars || []).length;
+    if (nAdd + nMod + nDel > 0) {
+      const prefix = isAuto ? '💾 Önceki çalışmanız otomatik yüklendi' : `📂 "${fileName}" yüklendi`;
+      setSaveStatus(`✓ Yüklendi (${nAdd} yeni · ${nMod} düz · ${nDel} sil)`);
+      showBanner(`${prefix}: ${nAdd} yeni çubuk · ${nMod} düzenleme · ${nDel} silinen`);
+      setTimeout(() => showBanner(drawAcik ? drawBannerText() : ''), 4500);
+    }
+  } finally {
+    isRestoringWorkspace = false;
+    if (!isAuto) scheduleAutoSave();
+  }
+}
+
+function tryRestoreAutoSave() {
+  try {
+    const raw = localStorage.getItem(AUTOSAVE_KEY);
+    if (!raw) return;
+    const data = JSON.parse(raw);
+    const total = (data.custom_groups||[]).length + (data.deleted_existing_bars||[]).length + (data.modified_existing_bars||[]).length + (data.added_bars||[]).length + (data.notes||[]).length;
+    if (total > 0) loadWorkspaceFromObject(data, true);
+  } catch (err) {}
 }
 
 // =========================================================================
@@ -3780,6 +4233,7 @@ function flyTo(name) {
 window.addEventListener('keydown', e => {
   if (e.target && (e.target.tagName === 'INPUT' || e.target.tagName === 'TEXTAREA' || e.target.tagName === 'SELECT')) return;
   const k = e.key.toLowerCase();
+  if ((e.ctrlKey || e.metaKey) && k === 's') { e.preventDefault(); saveWorkspaceJson(); return; }
   if ((e.ctrlKey || e.metaKey) && k === 'z') { e.preventDefault(); undoDraw(); return; }
   if (k === 'escape') {
     if (drawAcik && drawTool === 'match' && matchSource) { repickMatchSource(); return; }
@@ -3827,6 +4281,7 @@ window.addEventListener('resize', () => {
 setTheme('studio');
 renderMakasList();
 switchMode('alta');
+tryRestoreAutoSave();
 flyTo('c1_s2side');
 if (window.innerWidth <= 720) document.getElementById('sidebar').classList.add('collapsed');
 document.getElementById('loading').style.display = 'none';
