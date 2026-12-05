@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-<title>Zone 1 v19 — Parametrik Kabuk Stüdyosu (✦ Eksen/Düğüm Vurgusu · 💾 Kaydet/Yükle · SAP2000 Hazır)</title>
+<title>Zone 1 v20 — Parametrik Kabuk Stüdyosu (⬚ Çoklu &amp; Kutu Seçim · ✦ İnce CAD Vurgusu · 💾 SAP2000 Hazır)</title>
 <style>
   :root {
     --panel: rgba(255, 255, 255, 0.93);
@@ -178,10 +178,17 @@
     background: rgba(15, 23, 42, 0.90); color: #fff; padding: 5px 12px; border-radius: 999px;
     font-size: 11.2px; font-weight: 600; box-shadow: var(--shadow); pointer-events: none; max-width: 92vw; text-align: center;
   }
+  #sel-box {
+    position: fixed; display: none; pointer-events: none; z-index: 35;
+    border: 1.5px solid #2563eb; background: rgba(37, 99, 235, 0.14);
+  }
+  #sel-box.crossing {
+    border: 1.5px dashed #16a34a; background: rgba(22, 163, 74, 0.14);
+  }
   #inspect-box {
     position: fixed; top: 62px; right: 12px; background: var(--panel); backdrop-filter: blur(10px);
     border: 1.5px solid rgba(234, 179, 8, 0.65); border-radius: 10px; padding: 10px 12px;
-    font-size: 11.8px; z-index: 20; display: none; min-width: 255px; max-width: 320px; box-shadow: var(--shadow);
+    font-size: 11.8px; z-index: 20; display: none; min-width: 265px; max-width: 340px; box-shadow: var(--shadow);
   }
   #inspect-box .ib-sec { font-weight: 700; font-size: 13.8px; color: var(--accent); display: flex; align-items: center; justify-content: space-between; gap: 6px; }
   #inspect-box .ib-sub { color: var(--muted); font-size: 11px; margin-top: 2px; }
@@ -223,7 +230,7 @@
 </style>
 </head>
 <body>
-<div id="loading"><div class="spin"></div><div style="font-size:13px;">Zone 1 v19 — Eksen &amp; Düğüm Vurgusu, Kaydet/Yükle (SAP2000 Hazır) Yükleniyor...</div></div>
+<div id="loading"><div class="spin"></div><div style="font-size:13px;">Zone 1 v20 — Çoklu &amp; Kutu Seçim, İnce CAD Orantıları &amp; Kayıt Yükleniyor...</div></div>
 <div id="canvas-wrap"></div>
 
 <button id="toggle-panel-btn" title="Paneli Aç / Kapat">☰ Panel</button>
@@ -232,6 +239,7 @@
   <button class="top-btn" id="btn-t9" onclick="switchMode('t9')"><span class="dot" style="background:#16a34a"></span>1 · Mevcut T9</button>
   <button class="top-btn active-rev" id="btn-alta" onclick="switchMode('alta')"><span class="dot" style="background:#ea580c"></span>2 · Yeni Kabuk (Onaylı)</button>
   <div class="sep"></div>
+  <button class="top-btn" id="btn-boxsel" onclick="toggleBoxSelectMode()" title="Kutuyla Çoklu Seçim (B): Soldan sağa = içeridekiler, sağdan sola = kesişenler · Normal modda tıklayarak da çoklu seçebilirsiniz">⬚ Kutu Seç</button>
   <button class="top-btn" id="btn-makas" onclick="toggleMakasMode()" title="Taralı Kesit Düzlemi / Clipping Plane (M)">✂ Makas</button>
   <button class="top-btn" id="btn-draw" onclick="toggleDrawMode()" title="Parametrik Meridyen, Çatallama, Manuel Örgü &amp; Özellik Aktar (D)">✏ 3B Çiz</button>
   <button class="top-btn" id="btn-save-top" onclick="saveWorkspaceJson()" title="Tüm revizyonları SAP2000 aktarımı ve sonradan devam için .json olarak kaydet (Ctrl+S)">💾 Kaydet</button>
@@ -244,16 +252,21 @@
 
 <div id="mode-banner"></div>
 <div id="snap-hud"></div>
+<div id="sel-box"></div>
 
 <div id="inspect-box">
-  <div class="ib-sec"><span id="ib-sec">—</span><button class="solo-btn" onclick="clearSelectionGlow()" title="Seçimi Kapat (Esc)">×</button></div>
+  <div class="ib-sec"><span id="ib-sec">—</span><button class="solo-btn" onclick="clearSelectionGlow()" title="Seçimi Temizle (Esc)">×</button></div>
   <div class="ib-sub" id="ib-dim">—</div>
   <div class="ib-sub" id="ib-role">—</div>
   <div class="ib-sub" id="ib-xyz">—</div>
   <div class="ib-chips" id="ib-chips"></div>
   <div class="ib-actions">
-    <button class="d-btn match-on" style="padding:3.5px 7px;font-size:10.8px;" onclick="startMatchFromSelected()" title="Bu elemanın kesit ve grup özelliğini alıp diğer elemanlara aktar">🖌 Kesit &amp; Grubu Aktar</button>
-    <select class="d-select" id="ib-add-grp" style="padding:3px 5px;font-size:10.6px;max-width:130px;" onchange="addGroupToSelectedFromBox(this.value)"></select>
+    <button class="d-btn match-on" id="ib-match-btn" style="padding:3.5px 7px;font-size:10.6px;" onclick="onInspectMatchBtn()" title="Seçili elemanın kesit ve grubunu alıp diğer elemanlara aktar">🖌 Kesit &amp; Grubu Aktar</button>
+    <button class="d-btn del-on" style="padding:3.5px 7px;font-size:10.6px;" onclick="deleteSelectedBars()" title="Seçili eleman(lar)ı sil">✕ Sil</button>
+  </div>
+  <div class="ib-actions" style="border-top:none;padding-top:3px;margin-top:3px;">
+    <select class="d-select" id="ib-add-grp" style="padding:3px 5px;font-size:10.5px;max-width:142px;" onchange="addGroupToSelectedFromBox(this.value)"></select>
+    <select class="d-select" id="ib-move-grp" style="padding:3px 5px;font-size:10.5px;max-width:142px;" onchange="moveSelectedToGroupFromBox(this.value)"></select>
   </div>
 </div>
 
@@ -401,7 +414,7 @@
 
     <!-- TAB 3: KAMERA, İSTATİSTİK & TEMA -->
     <div class="sb-pane" id="pane-cam">
-      <div class="sec-title"><span>Zone 1 Özeti — v19</span><span style="color:#059669">13 PETAL</span></div>
+      <div class="sec-title"><span>Zone 1 Özeti — v20</span><span style="color:#059669">13 PETAL</span></div>
       <div class="stat-grid">
         <div class="stat-card"><div class="stat-lbl">Dış &amp; Yan Petaller</div><div class="stat-val" id="st-c1-a">—</div><div class="stat-sub" id="st-c1-t9">—</div></div>
         <div class="stat-card"><div class="stat-lbl">Tüm 13 Petal Kabuk</div><div class="stat-val" id="st-all-a">—</div><div class="stat-sub" id="st-all-t9">—</div></div>
@@ -825,6 +838,12 @@ function populateGroupSelect() {
   const ibAdd = document.getElementById('ib-add-grp');
   if (ibAdd) {
     ibAdd.innerHTML = `<option value="">+ Gruba Ekle…</option>` + assignable.map(g =>
+      `<option value="${g.key}">${g.label}${g.custom ? ' ★' : ''}</option>`
+    ).join('');
+  }
+  const ibMove = document.getElementById('ib-move-grp');
+  if (ibMove) {
+    ibMove.innerHTML = `<option value="">⇄ Tek Gruba Taşı…</option>` + assignable.map(g =>
       `<option value="${g.key}">${g.label}${g.custom ? ' ★' : ''}</option>`
     ).join('');
   }
@@ -1372,7 +1391,8 @@ function addLevelCut(zMeters) { createMakas(new THREE.Vector3(0,0,1), false, zMe
 function setMakasMode(on) {
   makasAcik = on; previewSq.visible = false;
   if (on && drawAcik) setDrawMode(false);
-  dom.style.cursor = on ? 'crosshair' : (drawAcik ? 'crosshair' : 'default');
+  if (on && boxSelectAcik) setBoxSelectMode(false);
+  dom.style.cursor = on ? 'crosshair' : (drawAcik || boxSelectAcik ? 'crosshair' : 'default');
   showBanner(on ? '✂ Makas Modu: Kesit düzlemi koymak istediğiniz yüzeye tıklayın (Esc: İptal)' : (drawAcik ? drawBannerText() : ''));
   renderMakasList();
 }
@@ -1407,8 +1427,9 @@ const MANUAL_PRESETS = {
   mer:   { label: 'Ana Meridyen', sec: 'O_356x12,5', r: 0.178, defGrp: 'mer'  },
   rim:   { label: 'Çevre Kemeri', sec: 'O_356x16,0', r: 0.178, defGrp: 'rim'  },
 };
-// v18: Glowing Selection, Match Properties (Kesit + Grup) & Multi-Group Assign/Remove state
-let selectedSpec = null;
+// v20: True Multi-Select (Click-to-Toggle + Box Select), Match Properties & Multi-Group state
+let selectedSpecs = [];
+let boxSelectAcik = false;
 let matchSource = null;
 let matchCopySec = true, matchCopyGrp = true;
 let assignMode = 'replace'; // 'replace' (Taşı) | 'add' (+ Ekle) | 'remove' (− Çıkar)
@@ -1582,32 +1603,26 @@ function makeTypedBarMesh(p1, p2, bW, hD, shapeCode, colorHex) {
   return m;
 }
 
-// Crisp Structural Centerline + Start (I) / End (J) Node Highlight Groups!
+// Crisp CAD-Proportioned Centerline + Tiny Grip Endpoint Highlight Groups!
 var glowGroupsReady = false;
 const selectGlowGrp = new THREE.Group(); selectGlowGrp.renderOrder = 95; scene.add(selectGlowGrp);
 const matchSrcGlowGrp = new THREE.Group(); matchSrcGlowGrp.renderOrder = 96; scene.add(matchSrcGlowGrp);
 const hoverGlowGrp = new THREE.Group(); hoverGlowGrp.renderOrder = 94; scene.add(hoverGlowGrp);
 glowGroupsReady = true;
 
-const geoNodeCore = new THREE.SphereGeometry(1.0, 14, 14);
-const geoNodeRing = new THREE.SphereGeometry(1.42, 14, 14);
+const geoNodeCore = new THREE.SphereGeometry(1.0, 12, 12);
+const geoNodeRing = new THREE.SphereGeometry(1.26, 12, 12);
 
-function makeMiniEndpointSprite(lbl, bgHex) {
-  const c = document.createElement('canvas'); c.width = c.height = 64;
-  const g = c.getContext('2d');
-  g.fillStyle = bgHex; g.beginPath(); g.arc(32, 32, 26, 0, Math.PI * 2); g.fill();
-  g.lineWidth = 5; g.strokeStyle = '#ffffff'; g.stroke();
-  g.fillStyle = '#ffffff'; g.font = 'bold 34px "Segoe UI", sans-serif';
-  g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(lbl, 32, 34);
-  const sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: new THREE.CanvasTexture(c), depthTest: false, transparent: true }));
-  sp.renderOrder = 99;
-  return sp;
+// Screen-pixel to world-meter calibration so CAD grips & centerlines ALWAYS stay tiny, crisp & proportional!
+function pxToWorld(px) {
+  const h = Math.max(400, window.innerHeight || 900);
+  const mPerPx = (2 * spherical.r * Math.tan(THREE.MathUtils.degToRad(perspCam.fov * 0.5))) / h;
+  return px * mPerPx;
 }
 
 function updateGlowMarkerScales() {
-  const rAxis = Math.max(0.018, Math.min(0.048, spherical.r * 0.00105));
-  const rNode = Math.max(0.085, Math.min(0.26,  spherical.r * 0.0052));
-  const rBadge = Math.max(0.28, Math.min(0.75,  spherical.r * 0.0155));
+  const rAxis = Math.max(0.012, Math.min(0.036, pxToWorld(1.6)));
+  const rNode = Math.max(0.028, Math.min(0.105, pxToWorld(3.8)));
   [selectGlowGrp, matchSrcGlowGrp, hoverGlowGrp].forEach(grp => {
     grp.children.forEach(ch => {
       if (!ch.userData) return;
@@ -1616,15 +1631,12 @@ function updateGlowMarkerScales() {
       } else if (ch.userData.isGlowNode) {
         const k = rNode * (ch.userData.nodeMult || 1.0);
         ch.scale.set(k, k, k);
-      } else if (ch.userData.isGlowBadge && ch.userData.anchorPt) {
-        ch.scale.set(rBadge, rBadge, 1);
-        ch.position.copy(ch.userData.anchorPt).add(new THREE.Vector3(0, 0, rNode * 2.2));
       }
     });
   });
 }
 
-function renderGlowInto(grp, segs, axisHex, haloHex, coreOp = 0.96, haloOp = 0.22) {
+function renderGlowInto(grp, segs, axisHex, haloHex, coreOp = 0.96, haloOp = 0.20) {
   while (grp.children.length) {
     const c = grp.children.pop();
     if (c.material) {
@@ -1633,15 +1645,12 @@ function renderGlowInto(grp, segs, axisHex, haloHex, coreOp = 0.96, haloOp = 0.2
     }
   }
   if (!segs || !segs.length) return;
-  const showIJBadges = (grp === selectGlowGrp || grp === matchSrcGlowGrp) && segs.length === 1;
-  const rAxis = Math.max(0.018, Math.min(0.048, spherical.r * 0.00105));
-  const rNode = Math.max(0.085, Math.min(0.26,  spherical.r * 0.0052));
-  const rBadge = Math.max(0.28, Math.min(0.75,  spherical.r * 0.0155));
+  const rAxis = Math.max(0.012, Math.min(0.036, pxToWorld(1.6)));
+  const rNode = Math.max(0.028, Math.min(0.105, pxToWorld(3.8)));
 
-  // 1. Crisp centerline axis through EVERY selected segment (visible right through the profile!)
-  //    + subtle profile wireframe outline so the actual steel shape stays crystal clear!
+  // 1. Sleek bright centerline axis through EVERY selected bar + light profile wireframe
   const axisMat = new THREE.MeshBasicMaterial({ color: axisHex, depthTest: false, transparent: true, opacity: coreOp, clippingPlanes: CLIP_PLANES });
-  const wireMat = new THREE.MeshBasicMaterial({ color: axisHex, wireframe: true, transparent: true, opacity: Math.min(0.28, haloOp), depthTest: true, clippingPlanes: CLIP_PLANES });
+  const wireMat = new THREE.MeshBasicMaterial({ color: axisHex, wireframe: true, transparent: true, opacity: Math.min(0.24, haloOp), depthTest: true, clippingPlanes: CLIP_PLANES });
   const nodeMap = new Map();
   const addNode = (pt, role) => {
     const k = `${Math.round(pt.x*50)}_${Math.round(pt.y*50)}_${Math.round(pt.z*50)}`;
@@ -1651,36 +1660,30 @@ function renderGlowInto(grp, segs, axisHex, haloHex, coreOp = 0.96, haloOp = 0.2
 
   for (let i = 0; i < segs.length; i++) {
     const s = segs[i];
-    // Subtle wireframe over the real cross-section
     const sc = (s.shapeCode === 1 || s.shapeCode === 2) ? s.shapeCode : 0;
-    const bW = Math.max(0.06, s.bW || 0.20), hD = Math.max(0.06, s.hD || 0.20);
+    const bW = Math.max(0.05, s.bW || 0.18), hD = Math.max(0.05, s.hD || 0.18);
     const mw = new THREE.Mesh(GEOS[sc], wireMat.clone());
-    positionTypedBar(mw, s.p1, s.p2, bW, hD, 1.04);
+    positionTypedBar(mw, s.p1, s.p2, bW, hD, 1.03);
     mw.renderOrder = 94;
     grp.add(mw);
 
-    // Bright razor-sharp centerline axis (p1 -> p2)
     const ax = new THREE.Mesh(geoUnitCyl, axisMat.clone());
-    positionTube(ax, s.p1, s.p2, rAxis);
+    positionTube(ax, s.p1, s.p2, rAxis * (grp === hoverGlowGrp ? 0.85 : 1.0));
     ax.renderOrder = 97;
     ax.userData = { isGlowAxis: true, p1: s.p1.clone(), p2: s.p2.clone(), axisMult: (grp === hoverGlowGrp ? 0.85 : 1.0) };
     grp.add(ax);
 
-    addNode(s.p1, i === 0 ? 'start' : 'mid');
-    addNode(s.p2, i === segs.length - 1 ? 'end' : 'mid');
+    addNode(s.p1, 'start');
+    addNode(s.p2, 'end');
   }
 
-  // 2. Prominent Start (I = Emerald Green) & End (J = Coral Red) node markers with crisp white outer ring!
+  // 2. Tiny, razor-sharp CAD grip dots at Start (green) & End (red) nodes — ZERO oversized balloons!
   const ringMat = new THREE.MeshBasicMaterial({ color: 0xffffff, depthTest: false, transparent: true, opacity: 0.92, clippingPlanes: CLIP_PLANES });
-  let startPt = null, endPt = null;
-  if (segs.length === 1) {
-    startPt = segs[0].p1; endPt = segs[0].p2;
-  }
   nodeMap.forEach(n => {
-    const isStart = (segs.length === 1 && n.pt.distanceTo(startPt) < 0.02) || (segs.length > 1 && n.count === 1 && n.role === 'start');
-    const isEnd   = (segs.length === 1 && n.pt.distanceTo(endPt) < 0.02)   || (segs.length > 1 && n.count === 1 && n.role === 'end');
+    const isStart = (n.count === 1 && n.role === 'start');
+    const isEnd   = (n.count === 1 && n.role === 'end');
     const col = isStart ? 0x10b981 : (isEnd ? 0xf43f5e : axisHex);
-    const mult = (isStart || isEnd) ? 1.15 : 0.78;
+    const mult = (isStart || isEnd) ? 1.0 : 0.78;
 
     const outer = new THREE.Mesh(geoNodeRing, ringMat.clone());
     outer.position.copy(n.pt);
@@ -1695,19 +1698,12 @@ function renderGlowInto(grp, segs, axisHex, haloHex, coreOp = 0.96, haloOp = 0.2
     inner.userData = { isGlowNode: true, nodeMult: mult };
 
     grp.add(outer, inner);
-    if (showIJBadges && (isStart || isEnd)) {
-      const sp = makeMiniEndpointSprite(isStart ? 'I' : 'J', isStart ? '#059669' : '#e11d48');
-      sp.scale.set(rBadge, rBadge, 1);
-      sp.position.copy(n.pt).add(new THREE.Vector3(0, 0, rNode * 2.2));
-      sp.userData = { isGlowBadge: true, anchorPt: n.pt.clone() };
-      grp.add(sp);
-    }
   });
 }
 function clearHoverGlow() { renderGlowInto(hoverGlowGrp, [], 0, 0); }
 function clearMatchSrcGlow() { renderGlowInto(matchSrcGlowGrp, [], 0, 0); }
 function clearSelectionGlow() {
-  selectedSpec = null;
+  selectedSpecs = [];
   renderGlowInto(selectGlowGrp, [], 0, 0);
   const box = document.getElementById('inspect-box');
   if (box) box.style.display = 'none';
@@ -1730,7 +1726,7 @@ function makeBadgeSprite(text, bgHex, fgHex = '#ffffff') {
   ctx.lineWidth = 2.5; ctx.strokeStyle = '#ffffff'; ctx.stroke();
   ctx.fillStyle = fgHex; ctx.font = 'bold 24px "Segoe UI", sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText(text, tw / 2, 25);
   const sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: new THREE.CanvasTexture(c), depthTest: false, transparent: true }));
-  sp.scale.set(tw * 0.011, 48 * 0.011, 1); sp.renderOrder = 98;
+  sp.scale.set(tw * 0.0052, 48 * 0.0052, 1); sp.renderOrder = 98;
   return sp;
 }
 
@@ -2365,6 +2361,7 @@ function extractHitBarSpec(hit) {
     const shapeCode = obj.userData.shapeCode || 0;
     const groups = [...getMeshGroups(obj)];
     return {
+      selKey: 'sk_' + obj.uuid,
       isSketch: true, obj, hit,
       p1: p1 ? p1.clone() : new THREE.Vector3(),
       p2: p2 ? p2.clone() : new THREE.Vector3(),
@@ -2378,7 +2375,9 @@ function extractHitBarSpec(hit) {
     const b = obj.userData.bars[hit.instanceId];
     if (!b) return null;
     const lk = obj.userData.layerKey || 'mer';
+    const bk = barKey(b);
     return {
+      selKey: 'ex_' + bk,
       isSketch: false, obj, instanceId: hit.instanceId, bar: b, layerKey: lk, hit,
       p1: new THREE.Vector3(b[0], b[1], b[2]),
       p2: new THREE.Vector3(b[3], b[4], b[5]),
@@ -2386,7 +2385,7 @@ function extractHitBarSpec(hit) {
       shapeCode: b[8] || 0, bW: b[6], hD: b[7],
       groups: [lk],
       kindLabel: ROLE_TR[b[9]] || 'Çubuk',
-      origBarKey: barKey(b)
+      origBarKey: bk
     };
   }
   return null;
@@ -2411,44 +2410,93 @@ function getSpecChainSegments(spec, useChain) {
   return [{ p1: spec.p1, p2: spec.p2, bW: spec.bW, hD: spec.hD, shapeCode: spec.shapeCode }];
 }
 
+function setBoxSelectMode(on) {
+  boxSelectAcik = on;
+  if (on && makasAcik) setMakasMode(false);
+  if (on && drawAcik) setDrawMode(false);
+  const btn = document.getElementById('btn-boxsel');
+  if (btn) btn.className = 'top-btn' + (on ? ' active-draw' : '');
+  dom.style.cursor = on ? 'crosshair' : (drawAcik || makasAcik ? 'crosshair' : 'default');
+  if (on) showBanner('⬚ Kutu Seçim Modu: Sol sürükleyip kutu çizin (Soldan→Sağa: içeridekiler · Sağdan→Sola: kesişenler) · Çıkmak için B veya Esc');
+  else if (!drawAcik && !makasAcik) showBanner('');
+}
+function toggleBoxSelectMode() { setBoxSelectMode(!boxSelectAcik); }
+
 function refreshSelectedInspectBox() {
   const box = document.getElementById('inspect-box');
-  if (!selectedSpec) { box.style.display = 'none'; return; }
-  // If selected existing bar was upgraded to a modifiedExistingBars clone, refresh pointer to its live mesh!
-  if (!selectedSpec.isSketch && selectedSpec.origBarKey && modifiedExistingBars.has(selectedSpec.origBarKey)) {
-    const rec = modifiedExistingBars.get(selectedSpec.origBarKey);
-    if (rec && rec.mesh) {
-      selectedSpec = extractHitBarSpec({ object: rec.mesh });
+  // Re-sync every selected spec against live meshes / modifiedExistingBars & drop deleted bars!
+  const refreshed = [];
+  const seenK = new Set();
+  for (let s of selectedSpecs) {
+    if (!s) continue;
+    if (!s.isSketch && s.origBarKey && suppressedBarKeys.has(s.origBarKey)) continue;
+    if (!s.isSketch && s.origBarKey && modifiedExistingBars.has(s.origBarKey)) {
+      const rec = modifiedExistingBars.get(s.origBarKey);
+      if (rec && rec.mesh && rec.mesh.parent && !rec.mesh.userData.deletedByUser) {
+        s = extractHitBarSpec({ object: rec.mesh });
+      } else continue;
+    } else if (s.isSketch && s.obj) {
+      if (!s.obj.parent || s.obj.userData.deletedByUser || s.obj.userData.suppressedByFork) continue;
+      s = extractHitBarSpec({ object: s.obj });
     }
-  } else if (selectedSpec.isSketch && selectedSpec.obj) {
-    if (!selectedSpec.obj.parent) { clearSelectionGlow(); return; }
-    selectedSpec = extractHitBarSpec({ object: selectedSpec.obj });
+    if (s && !seenK.has(s.selKey)) { seenK.add(s.selKey); refreshed.push(s); }
   }
-  if (!selectedSpec) { box.style.display = 'none'; return; }
+  selectedSpecs = refreshed;
+  if (!selectedSpecs.length) {
+    renderGlowInto(selectGlowGrp, [], 0, 0);
+    box.style.display = 'none';
+    return;
+  }
 
-  const s = selectedSpec;
-  const lenM = s.p1.distanceTo(s.p2);
-  const bmm = Math.round(s.bW * 1000), hmm = Math.round(s.hD * 1000);
-  document.getElementById('ib-sec').textContent = s.sec;
-  document.getElementById('ib-dim').textContent = `${SHAPE_TR[s.shapeCode] || 'Boru'} · ${s.shapeCode === 0 ? 'Ø' + hmm : hmm + '×' + bmm} mm · Boy ${lenM.toFixed(2)} m`;
-  document.getElementById('ib-role').textContent = s.kindLabel || '';
-  document.getElementById('ib-xyz').textContent = `(${s.p1.x.toFixed(2)}, ${s.p1.y.toFixed(2)}, ${s.p1.z.toFixed(2)}) → (${s.p2.x.toFixed(2)}, ${s.p2.y.toFixed(2)}, ${s.p2.z.toFixed(2)}) m`;
+  const N = selectedSpecs.length;
+  const grpCounts = new Map();
+  let totLen = 0;
+  const secCounts = new Map();
+  for (const s of selectedSpecs) {
+    totLen += s.p1.distanceTo(s.p2);
+    secCounts.set(s.sec, (secCounts.get(s.sec) || 0) + 1);
+    for (const gk of s.groups) grpCounts.set(gk, (grpCounts.get(gk) || 0) + 1);
+  }
+
+  if (N === 1) {
+    const s = selectedSpecs[0];
+    const bmm = Math.round(s.bW * 1000), hmm = Math.round(s.hD * 1000);
+    document.getElementById('ib-sec').textContent = s.sec;
+    document.getElementById('ib-dim').textContent = `${SHAPE_TR[s.shapeCode] || 'Boru'} · ${s.shapeCode === 0 ? 'Ø' + hmm : hmm + '×' + bmm} mm · Boy ${totLen.toFixed(2)} m`;
+    document.getElementById('ib-role').textContent = `${s.kindLabel || ''} · (Diğerlerine tıklayarak çoklu seçin)`;
+    document.getElementById('ib-xyz').textContent = `(${s.p1.x.toFixed(2)}, ${s.p1.y.toFixed(2)}, ${s.p1.z.toFixed(2)}) → (${s.p2.x.toFixed(2)}, ${s.p2.y.toFixed(2)}, ${s.p2.z.toFixed(2)}) m`;
+  } else {
+    document.getElementById('ib-sec').textContent = `${N} Eleman Seçili`;
+    const topSecs = Array.from(secCounts.entries()).sort((a,b) => b[1] - a[1]).slice(0, 3).map(([k,v]) => `${k} (${v})`).join(', ');
+    document.getElementById('ib-dim').textContent = `Kesitler: ${topSecs}${secCounts.size > 3 ? ' …' : ''}`;
+    document.getElementById('ib-role').textContent = `Toplam Boy: ${totLen.toFixed(2)} m`;
+    document.getElementById('ib-xyz').textContent = `Tıklayarak ekle/çıkar · ⬚ Kutu Seç (B) · Esc: Temizle`;
+  }
 
   const chipsEl = document.getElementById('ib-chips');
   if (chipsEl) {
-    if (!s.groups.length) {
+    if (!grpCounts.size) {
       chipsEl.innerHTML = `<span class="ib-chip" style="opacity:0.75;">Grupsuz</span>`;
     } else {
-      chipsEl.innerHTML = s.groups.map(gk => {
+      chipsEl.innerHTML = Array.from(grpCounts.entries()).map(([gk, cnt]) => {
         const gd = getGroupDef(gk);
-        return `<span class="ib-chip"><span class="swatch" style="background:${gd.color};width:8px;height:8px;"></span><span>${gd.label}</span><button onclick="removeGroupFromSelected('${gk}')" title="Bu elemanı '${gd.label}' grubundan çıkar">×</button></span>`;
+        const cntTxt = N > 1 ? ` (${cnt})` : '';
+        return `<span class="ib-chip"><span class="swatch" style="background:${gd.color};width:8px;height:8px;"></span><span>${gd.label}${cntTxt}</span><button onclick="removeGroupFromSelected('${gk}')" title="Seçili elemanları '${gd.label}' grubundan çıkar">×</button></span>`;
       }).join('');
     }
   }
-  const ibAdd = document.getElementById('ib-add-grp');
-  if (ibAdd) ibAdd.value = '';
+  const mBtn = document.getElementById('ib-match-btn');
+  if (mBtn) {
+    if (matchSource) {
+      mBtn.textContent = `🖌 ${matchSource.sec} → ${N} Seçiliye Uygula`;
+    } else {
+      mBtn.textContent = N === 1 ? '🖌 Kesit & Grubu Aktar' : '🖌 İlkini Kaynak Al & Aktar';
+    }
+  }
+  const ibAdd = document.getElementById('ib-add-grp'); if (ibAdd) ibAdd.value = '';
+  const ibMove = document.getElementById('ib-move-grp'); if (ibMove) ibMove.value = '';
   box.style.display = 'block';
-  renderGlowInto(selectGlowGrp, [{ p1: s.p1, p2: s.p2, bW: s.bW, hD: s.hD, shapeCode: s.shapeCode }], 0xfde047, 0x00f5ff, 0.86, 0.34);
+  renderGlowInto(selectGlowGrp, selectedSpecs.map(s => ({ p1: s.p1, p2: s.p2, bW: s.bW, hD: s.hD, shapeCode: s.shapeCode })), 0xfde047, 0x00f5ff, 0.96, 0.20);
 }
 
 function setAssignMode(m) {
@@ -2497,18 +2545,30 @@ function captureMatchSource(spec) {
   if (rp) rp.style.display = 'inline-block';
   if (drawAcik && drawTool === 'match') showBanner(drawBannerText());
 }
-function startMatchFromSelected() {
-  if (!selectedSpec) return;
-  const spec = selectedSpec;
+function onInspectMatchBtn() {
+  if (!selectedSpecs.length) return;
+  if (matchSource) {
+    // Apply captured match source to ALL currently selected bars in one click!
+    const n = applyUnifiedBarEdit(selectedSpecs, {
+      copySec: matchCopySec, srcSec: matchSource.sec, srcShape: matchSource.shapeCode, srcBW: matchSource.bW, srcHD: matchSource.hD,
+      groupOp: matchCopyGrp ? 'replace' : 'none', targetGroups: matchSource.groups,
+      useChain: false, reasonTag: 'TOPLU ÖZELLİK AKTARIMI'
+    });
+    if (n > 0) showBanner(`🖌 ${n} seçili elemana "${matchSource.sec}" kesit/grubu aktarıldı! (Ctrl+Z: Geri Al)`);
+    return;
+  }
+  const spec = selectedSpecs[0];
+  if (boxSelectAcik) setBoxSelectMode(false);
   if (!drawAcik) setDrawMode(true);
   setDrawTool('match');
   captureMatchSource(spec);
   showBanner(drawBannerText());
 }
 
-// Unified atomic bar modification engine: updates 3D profile (Pipe/I/Box + bW×hD) AND/OR multi-group membership!
-function applyUnifiedBarEdit(spec, opts) {
-  if (!spec) return 0;
+// Unified atomic bar modification engine: accepts a SINGLE spec OR an ARRAY of specs (multi-select batch!)
+function applyUnifiedBarEdit(specOrList, opts) {
+  const specList = Array.isArray(specOrList) ? specOrList : (specOrList ? [specOrList] : []);
+  if (!specList.length) return 0;
   const { copySec = false, srcSec = '', srcShape = 0, srcBW = 0.2, srcHD = 0.2, groupOp = 'none', targetGroups = [], useChain = false, reasonTag = 'DÜZENLEME' } = opts;
   const computeGroups = cur => {
     if (groupOp === 'replace') return Array.from(new Set(targetGroups.filter(Boolean)));
@@ -2520,91 +2580,99 @@ function applyUnifiedBarEdit(spec, opts) {
   const sketchChanges = [];
   const existingChanges = [];
   const glowSegs = [];
+  const seenSketch = new Set();
+  const seenExist = new Set();
 
-  if (spec.isSketch && spec.obj) {
-    const obj = spec.obj;
-    const targets = [];
-    if (obj.userData.isSketchMeridian && useChain && obj.userData.sketchItem) {
-      for (const o of obj.userData.sketchItem.objs) {
-        if (o.userData && o.userData.sketchChainId === obj.userData.sketchChainId && o.userData.p1 && o.userData.p2) targets.push(o);
+  for (const spec of specList) {
+    if (!spec) continue;
+    if (spec.isSketch && spec.obj) {
+      const obj = spec.obj;
+      const targets = [];
+      if (obj.userData.isSketchMeridian && useChain && obj.userData.sketchItem) {
+        for (const o of obj.userData.sketchItem.objs) {
+          if (o.userData && o.userData.sketchChainId === obj.userData.sketchChainId && o.userData.p1 && o.userData.p2) targets.push(o);
+        }
+      } else {
+        targets.push(obj);
       }
-    } else {
-      targets.push(obj);
-    }
-    for (const m of targets) {
-      const prevGroups = [...getMeshGroups(m)];
-      const nextGroups = computeGroups(prevGroups);
-      const prevSec = m.userData.sec || '';
-      const prevShape = m.userData.shapeCode || 0;
-      const prevBW = m.userData.bW || ((m.userData.barRadius || 0.12) * 2);
-      const prevHD = m.userData.hD || ((m.userData.barRadius || 0.12) * 2);
-      const prevGeo = m.geometry;
-      const prevTyped = !!m.userData.isTypedMesh;
-      const prevRad = m.userData.barRadius || 0.12;
+      for (const m of targets) {
+        if (seenSketch.has(m.uuid)) continue;
+        seenSketch.add(m.uuid);
+        const prevGroups = [...getMeshGroups(m)];
+        const nextGroups = computeGroups(prevGroups);
+        const prevSec = m.userData.sec || '';
+        const prevShape = m.userData.shapeCode || 0;
+        const prevBW = m.userData.bW || ((m.userData.barRadius || 0.12) * 2);
+        const prevHD = m.userData.hD || ((m.userData.barRadius || 0.12) * 2);
+        const prevGeo = m.geometry;
+        const prevTyped = !!m.userData.isTypedMesh;
+        const prevRad = m.userData.barRadius || 0.12;
 
-      const grpChanged = (prevGroups.length !== nextGroups.length) || prevGroups.some((g, i) => g !== nextGroups[i]);
-      if (!copySec && !grpChanged) continue;
+        const grpChanged = (prevGroups.length !== nextGroups.length) || prevGroups.some((g, i) => g !== nextGroups[i]);
+        if (!copySec && !grpChanged) continue;
 
-      setMeshGroups(m, nextGroups);
-      let nextBW = prevBW, nextHD = prevHD, nextShape = prevShape, nextSec = prevSec;
-      if (copySec) {
-        nextSec = srcSec; nextShape = srcShape; nextBW = srcBW; nextHD = srcHD;
-        m.userData.sec = nextSec;
-        m.userData.shapeCode = nextShape;
-        m.userData.bW = nextBW;
-        m.userData.hD = nextHD;
-        m.userData.barRadius = Math.max(nextBW, nextHD) * 0.5;
-        m.userData.isTypedMesh = true;
-        m.geometry = GEOS[(nextShape === 1 || nextShape === 2) ? nextShape : 0];
-        if (m.userData.p1 && m.userData.p2) positionTypedBar(m, m.userData.p1, m.userData.p2, nextBW, nextHD, 1.0);
-      }
-      if (m.userData.isModifiedExisting && m.userData.origBarKey && modifiedExistingBars.has(m.userData.origBarKey)) {
-        const rec = modifiedExistingBars.get(m.userData.origBarKey);
-        rec.groups = [...nextGroups];
-        rec.sec = nextSec; rec.shapeCode = nextShape; rec.bW = nextBW; rec.hD = nextHD;
-      }
-      // Also update companion dots of the same sketchChainId if meridian color/group changed
-      if (m.userData.isSketchMeridian && m.userData.sketchItem && grpChanged) {
-        for (const o of m.userData.sketchItem.objs) {
-          if (o !== m && !o.userData.p1 && o.userData.sketchChainId === m.userData.sketchChainId) {
-            setMeshGroups(o, nextGroups);
+        setMeshGroups(m, nextGroups);
+        let nextBW = prevBW, nextHD = prevHD, nextShape = prevShape, nextSec = prevSec;
+        if (copySec) {
+          nextSec = srcSec; nextShape = srcShape; nextBW = srcBW; nextHD = srcHD;
+          m.userData.sec = nextSec;
+          m.userData.shapeCode = nextShape;
+          m.userData.bW = nextBW;
+          m.userData.hD = nextHD;
+          m.userData.barRadius = Math.max(nextBW, nextHD) * 0.5;
+          m.userData.isTypedMesh = true;
+          m.geometry = GEOS[(nextShape === 1 || nextShape === 2) ? nextShape : 0];
+          if (m.userData.p1 && m.userData.p2) positionTypedBar(m, m.userData.p1, m.userData.p2, nextBW, nextHD, 1.0);
+        }
+        if (m.userData.isModifiedExisting && m.userData.origBarKey && modifiedExistingBars.has(m.userData.origBarKey)) {
+          const rec = modifiedExistingBars.get(m.userData.origBarKey);
+          rec.groups = [...nextGroups];
+          rec.sec = nextSec; rec.shapeCode = nextShape; rec.bW = nextBW; rec.hD = nextHD;
+        }
+        if (m.userData.isSketchMeridian && m.userData.sketchItem && grpChanged) {
+          for (const o of m.userData.sketchItem.objs) {
+            if (o !== m && !o.userData.p1 && o.userData.sketchChainId === m.userData.sketchChainId) {
+              setMeshGroups(o, nextGroups);
+            }
           }
         }
+        sketchChanges.push({ mesh: m, prevGroups, prevSec, prevShape, prevBW, prevHD, prevGeo, prevTyped, prevRad, nextGroups, nextSec, p1: m.userData.p1, p2: m.userData.p2 });
+        if (m.userData.p1 && m.userData.p2) glowSegs.push({ p1: m.userData.p1, p2: m.userData.p2, bW: nextBW, hD: nextHD, shapeCode: nextShape });
       }
-      sketchChanges.push({ mesh: m, prevGroups, prevSec, prevShape, prevBW, prevHD, prevGeo, prevTyped, prevRad, nextGroups, nextSec, p1: m.userData.p1, p2: m.userData.p2 });
-      if (m.userData.p1 && m.userData.p2) glowSegs.push({ p1: m.userData.p1, p2: m.userData.p2, bW: nextBW, hD: nextHD, shapeCode: nextShape });
-    }
-  } else if (!spec.isSketch && spec.bar) {
-    const lk0 = spec.layerKey || 'mer';
-    const barsToEdit = (useChain && lk0 === 'mer') ? traceExistingMeridianChain(spec.bar).bars : [spec.bar];
-    for (const b of barsToEdit) {
-      const bk = barKey(b);
-      const prevGroups = [lk0];
-      const nextGroups = computeGroups(prevGroups);
-      const grpChanged = (prevGroups.length !== nextGroups.length) || prevGroups.some((g, i) => g !== nextGroups[i]);
-      if (!copySec && !grpChanged) continue;
+    } else if (!spec.isSketch && spec.bar) {
+      const lk0 = spec.layerKey || 'mer';
+      const barsToEdit = (useChain && lk0 === 'mer') ? traceExistingMeridianChain(spec.bar).bars : [spec.bar];
+      for (const b of barsToEdit) {
+        const bk = barKey(b);
+        if (seenExist.has(bk) || modifiedExistingBars.has(bk)) continue;
+        seenExist.add(bk);
+        const prevGroups = [lk0];
+        const nextGroups = computeGroups(prevGroups);
+        const grpChanged = (prevGroups.length !== nextGroups.length) || prevGroups.some((g, i) => g !== nextGroups[i]);
+        if (!copySec && !grpChanged) continue;
 
-      const p1 = new THREE.Vector3(b[0], b[1], b[2]), p2 = new THREE.Vector3(b[3], b[4], b[5]);
-      const nextSec = copySec ? srcSec : (DATA.sec_vocab[b[10]] || '');
-      const nextShape = copySec ? srcShape : (b[8] || 0);
-      const nextBW = copySec ? srcBW : b[6];
-      const nextHD = copySec ? srcHD : b[7];
-      if (!nextGroups.length) ensureGrupsuzGroup();
-      const col = nextGroups.length ? getGroupDef(nextGroups[0]).color : '#94a3b8';
+        const p1 = new THREE.Vector3(b[0], b[1], b[2]), p2 = new THREE.Vector3(b[3], b[4], b[5]);
+        const nextSec = copySec ? srcSec : (DATA.sec_vocab[b[10]] || '');
+        const nextShape = copySec ? srcShape : (b[8] || 0);
+        const nextBW = copySec ? srcBW : b[6];
+        const nextHD = copySec ? srcHD : b[7];
+        if (!nextGroups.length) ensureGrupsuzGroup();
+        const col = nextGroups.length ? getGroupDef(nextGroups[0]).color : '#94a3b8';
 
-      const m = makeTypedBarMesh(p1, p2, nextBW, nextHD, nextShape, col);
-      m.userData = {
-        pickable: true, isManualBar: true, isModifiedExisting: true, isTypedMesh: true,
-        origBarKey: bk, origBar: b, origLayerKey: lk0,
-        groups: [...nextGroups], groupKey: nextGroups[0] || 'grupsuz',
-        sec: nextSec, shapeCode: nextShape, bW: nextBW, hD: nextHD,
-        barRadius: Math.max(nextBW, nextHD) * 0.5,
-        kindLabel: ROLE_TR[b[9]] || 'Çubuk', p1, p2
-      };
-      sketchGrp.add(m);
-      modifiedExistingBars.set(bk, { mesh: m, origBar: b, origLayerKey: lk0, groups: [...nextGroups], sec: nextSec, bW: nextBW, hD: nextHD, shapeCode: nextShape, roleIdx: b[9] });
-      existingChanges.push({ bk, mesh: m, origSec: DATA.sec_vocab[b[10]] || '', nextSec, origGroups: prevGroups, nextGroups, p1, p2 });
-      glowSegs.push({ p1, p2, bW: nextBW, hD: nextHD, shapeCode: nextShape });
+        const m = makeTypedBarMesh(p1, p2, nextBW, nextHD, nextShape, col);
+        m.userData = {
+          pickable: true, isManualBar: true, isModifiedExisting: true, isTypedMesh: true,
+          origBarKey: bk, origBar: b, origLayerKey: lk0,
+          groups: [...nextGroups], groupKey: nextGroups[0] || 'grupsuz',
+          sec: nextSec, shapeCode: nextShape, bW: nextBW, hD: nextHD,
+          barRadius: Math.max(nextBW, nextHD) * 0.5,
+          kindLabel: ROLE_TR[b[9]] || 'Çubuk', p1, p2
+        };
+        sketchGrp.add(m);
+        modifiedExistingBars.set(bk, { mesh: m, origBar: b, origLayerKey: lk0, groups: [...nextGroups], sec: nextSec, bW: nextBW, hD: nextHD, shapeCode: nextShape, roleIdx: b[9] });
+        existingChanges.push({ bk, mesh: m, origSec: DATA.sec_vocab[b[10]] || '', nextSec, origGroups: prevGroups, nextGroups, p1, p2 });
+        glowSegs.push({ p1, p2, bW: nextBW, hD: nextHD, shapeCode: nextShape });
+      }
     }
   }
 
@@ -2617,21 +2685,108 @@ function applyUnifiedBarEdit(spec, opts) {
     sketchChanges, existingChanges, objs: [], suppressed: []
   });
   applyLayers(existingChanges.length > 0);
-  if (glowSegs.length) renderGlowInto(selectGlowGrp, glowSegs, 0xfde047, 0x00f5ff, 0.86, 0.34);
-  if (selectedSpec) refreshSelectedInspectBox();
+  if (selectedSpecs.length) refreshSelectedInspectBox();
+  else if (glowSegs.length) renderGlowInto(selectGlowGrp, glowSegs, 0xfde047, 0x00f5ff, 0.96, 0.20);
   return total;
 }
 
 function removeGroupFromSelected(grpKey) {
-  if (!selectedSpec) return;
-  const n = applyUnifiedBarEdit(selectedSpec, { copySec: false, groupOp: 'remove', targetGroups: [grpKey], useChain: false, reasonTag: 'GRUPTAN ÇIKARILDI' });
-  if (n > 0) showBanner(`🏷 Seçili eleman "${getGroupDef(grpKey).label}" grubundan çıkarıldı! (Ctrl+Z: Geri Al)`);
+  if (!selectedSpecs.length) return;
+  const n = applyUnifiedBarEdit(selectedSpecs, { copySec: false, groupOp: 'remove', targetGroups: [grpKey], useChain: false, reasonTag: 'GRUPTAN ÇIKARILDI' });
+  if (n > 0) showBanner(`🏷 ${n} seçili eleman "${getGroupDef(grpKey).label}" grubundan çıkarıldı! (Ctrl+Z: Geri Al)`);
 }
 function addGroupToSelectedFromBox(grpKey) {
-  if (!selectedSpec || !grpKey) return;
-  const n = applyUnifiedBarEdit(selectedSpec, { copySec: false, groupOp: 'add', targetGroups: [grpKey], useChain: false, reasonTag: 'GRUBA EKLENDİ' });
-  if (n > 0) showBanner(`🏷 Seçili eleman "${getGroupDef(grpKey).label}" grubuna eklendi! (Ctrl+Z: Geri Al)`);
+  if (!selectedSpecs.length || !grpKey) return;
+  const n = applyUnifiedBarEdit(selectedSpecs, { copySec: false, groupOp: 'add', targetGroups: [grpKey], useChain: false, reasonTag: 'GRUBA EKLENDİ' });
+  if (n > 0) showBanner(`🏷 ${n} seçili eleman "${getGroupDef(grpKey).label}" grubuna eklendi! (Ctrl+Z: Geri Al)`);
   else { const el = document.getElementById('ib-add-grp'); if (el) el.value = ''; }
+}
+function moveSelectedToGroupFromBox(grpKey) {
+  if (!selectedSpecs.length || !grpKey) return;
+  const n = applyUnifiedBarEdit(selectedSpecs, { copySec: false, groupOp: 'replace', targetGroups: [grpKey], useChain: false, reasonTag: 'GRUBA TAŞINDI' });
+  if (n > 0) showBanner(`🏷 ${n} seçili eleman "${getGroupDef(grpKey).label}" grubuna taşındı (diğer gruplardan çıkarıldı)! (Ctrl+Z: Geri Al)`);
+  else { const el = document.getElementById('ib-move-grp'); if (el) el.value = ''; }
+}
+function deleteSelectedBars() {
+  if (!selectedSpecs.length) return;
+  const suppressed = [], targetObjs = [];
+  let pFirst = null, pLast = null;
+  for (const s of selectedSpecs) {
+    if (!pFirst) pFirst = s.p1.clone();
+    pLast = s.p2.clone();
+    if (s.isSketch && s.obj) {
+      s.obj.userData.deletedByUser = true; s.obj.visible = false;
+      targetObjs.push(s.obj);
+    } else if (!s.isSketch && s.origBarKey) {
+      if (!suppressedBarKeys.has(s.origBarKey)) { suppressedBarKeys.add(s.origBarKey); suppressed.push(s.origBarKey); }
+    }
+  }
+  const n = suppressed.length + targetObjs.length;
+  if (!n) return;
+  sketchItems.push({ type: 'del_sketch', targetObjs, count: n, p1: pFirst, p2: pLast, sec: `${n} seçili eleman`, role: 'Çoklu Silme', objs: [], suppressed });
+  clearSelectionGlow();
+  applyLayers(suppressed.length > 0);
+  showBanner(`✕ ${n} seçili eleman silindi · Geri Al: Ctrl+Z`);
+}
+
+function performBoxSelection(x1, y1, x2, y2) {
+  const crossing = (x2 < x1); // CAD convention: Left->Right = Window (both ends), Right->Left = Crossing (any end or mid)!
+  const minX = Math.min(x1, x2), maxX = Math.max(x1, x2);
+  const minY = Math.min(y1, y2), maxY = Math.max(y1, y2);
+  if (maxX - minX < 5 && maxY - minY < 5) return;
+
+  const inRect = sp => (sp.z >= -1 && sp.z <= 1 && sp.x >= minX && sp.x <= maxX && sp.y >= minY && sp.y <= maxY);
+  const ptClipped = p => CLIP_PLANES.some(pl => pl.distanceToPoint(p) < -0.03);
+  const existingKeys = new Set(selectedSpecs.map(s => s.selKey));
+  let added = 0;
+
+  const testSeg = (p1, p2) => {
+    if (ptClipped(p1) && ptClipped(p2)) return false;
+    const s1 = projectToScreen(p1), s2 = projectToScreen(p2);
+    if (!crossing) return inRect(s1) && inRect(s2);
+    if (inRect(s1) || inRect(s2)) return true;
+    const sm = projectToScreen(_mid.addVectors(p1, p2).multiplyScalar(0.5));
+    return inRect(sm);
+  };
+
+  // 1. Scan visible existing InstancedMesh bars
+  [grpShared, curMode === 't9' ? grpT9 : grpRev].forEach(g => {
+    if (!g.visible) return;
+    g.children.forEach(c => {
+      if (!c.visible || !c.userData.bars) return;
+      const bars = c.userData.bars;
+      for (let i = 0; i < bars.length; i++) {
+        const b = bars[i];
+        if (!barPassesFilter(b)) continue;
+        _v1.set(b[0], b[1], b[2]); _v2.set(b[3], b[4], b[5]);
+        if (testSeg(_v1, _v2)) {
+          const bk = barKey(b), sk = 'ex_' + bk;
+          if (!existingKeys.has(sk)) {
+            existingKeys.add(sk);
+            const sp = extractHitBarSpec({ object: c, instanceId: i });
+            if (sp) { selectedSpecs.push(sp); added++; }
+          }
+        }
+      }
+    });
+  });
+
+  // 2. Scan visible sketch / modified bars
+  sketchGrp.children.forEach(ch => {
+    if (!ch.visible || !ch.userData || !ch.userData.p1 || !ch.userData.p2) return;
+    if (!ch.userData.isManualBar && !ch.userData.isSketchMeridian) return;
+    if (testSeg(ch.userData.p1, ch.userData.p2)) {
+      const sk = 'sk_' + ch.uuid;
+      if (!existingKeys.has(sk)) {
+        existingKeys.add(sk);
+        const sp = extractHitBarSpec({ object: ch });
+        if (sp) { selectedSpecs.push(sp); added++; }
+      }
+    }
+  });
+
+  refreshSelectedInspectBox();
+  showBanner(`⬚ Kutu seçimi (${crossing ? 'Kesişen' : 'Pencere'}): +${added} eleman eklendi · Toplam ${selectedSpecs.length} seçili`);
 }
 
 function matchPropsAtEvent(e) {
@@ -2641,7 +2796,7 @@ function matchPropsAtEvent(e) {
   if (!spec) return;
   if (!matchSource) {
     captureMatchSource(spec);
-    selectedSpec = spec;
+    selectedSpecs = [spec];
     refreshSelectedInspectBox();
     return;
   }
@@ -3224,10 +3379,11 @@ function drawBannerText() {
 function setDrawMode(on) {
   drawAcik = on;
   if (on && makasAcik) setMakasMode(false);
+  if (on && boxSelectAcik) setBoxSelectMode(false);
   if (!on) { finishPolyline(); cancelMerFirst(); cancelManualFirst(); cancelForkState(); clearBetweenHighlight(); clearWeaveSelection(); clearZBarHighlight(); clearHoverGlow(); repickMatchSource(); snapSphere.visible = false; rubberTube.visible = false; merPreviewGrp.visible = false; document.getElementById('snap-hud').style.display = 'none'; }
   document.getElementById('btn-draw').className = 'top-btn' + (on ? ' active-draw' : '');
   document.getElementById('draw-bar').className = on ? 'open' : '';
-  dom.style.cursor = on ? 'crosshair' : (makasAcik ? 'crosshair' : 'default');
+  dom.style.cursor = on ? 'crosshair' : (makasAcik || boxSelectAcik ? 'crosshair' : 'default');
   showBanner(on ? drawBannerText() : '');
 }
 function toggleDrawMode() { setDrawMode(!drawAcik); }
@@ -3369,7 +3525,7 @@ function undoDraw() {
     needMatrixRebuild = true;
   }
   applyLayers(needMatrixRebuild);
-  if (selectedSpec) refreshSelectedInspectBox();
+  if (selectedSpecs.length) refreshSelectedInspectBox();
 }
 function clearDrawings() {
   finishPolyline(); cancelMerFirst(); cancelManualFirst(); cancelForkState(); clearBetweenHighlight(); clearWeaveSelection(); repickMatchSource(); clearSelectionGlow(); clearHoverGlow();
@@ -3455,7 +3611,7 @@ function copyModalText() {
 function saveScreenshot() {
   renderer.render(scene, activeCam);
   const a = document.createElement('a'); a.href = renderer.domElement.toDataURL('image/png');
-  a.download = `zone1_v19_${new Date().toISOString().slice(11,19).replace(/:/g,'')}.png`; a.click();
+  a.download = `zone1_v20_${new Date().toISOString().slice(11,19).replace(/:/g,'')}.png`; a.click();
 }
 
 // =========================================================================
@@ -3846,10 +4002,22 @@ const ROLE_TR  = ['Kabuk Ana Meridyen / V-Kolon', 'Kabuk Çevre Kemeri', 'Kabuk 
 
 function inspectClick(e) {
   const hits = raycastVisible(e, true);
-  if (!hits.length) { clearSelectionGlow(); return; }
+  if (!hits.length) {
+    if (!e.ctrlKey && !e.shiftKey) clearSelectionGlow();
+    return;
+  }
   const spec = extractHitBarSpec(hits[0]);
-  if (!spec) { clearSelectionGlow(); return; }
-  selectedSpec = spec;
+  if (!spec) {
+    if (!e.ctrlKey && !e.shiftKey) clearSelectionGlow();
+    return;
+  }
+  // SAP2000-style effortless click-to-toggle multi-select: clicking bars accumulates selection; clicking an already selected bar deselects it!
+  const idx = selectedSpecs.findIndex(s => s.selKey === spec.selKey);
+  if (idx >= 0) {
+    selectedSpecs.splice(idx, 1);
+  } else {
+    selectedSpecs.push(spec);
+  }
   refreshSelectedInspectBox();
 }
 
@@ -3870,6 +4038,12 @@ dom.addEventListener('contextmenu', e => {
 dom.addEventListener('pointerdown', e => {
   animGoal = null; dom.setPointerCapture(e.pointerId);
   prevX = downX = e.clientX; prevY = downY = e.clientY;
+  if (e.button === 0 && (boxSelectAcik || (e.altKey && !drawAcik && !makasAcik))) {
+    dragMode = 'boxsel';
+    const sb = document.getElementById('sel-box');
+    if (sb) { sb.style.left = downX + 'px'; sb.style.top = downY + 'px'; sb.style.width = '0px'; sb.style.height = '0px'; sb.style.display = 'block'; sb.className = ''; }
+    return;
+  }
   if (e.button === 0 && !makasAcik) {
     const hitMk = raycastScissorsSprites(e);
     if (hitMk || (e.shiftKey && aktifMakas && !drawAcik)) {
@@ -3881,6 +4055,16 @@ dom.addEventListener('pointerdown', e => {
 });
 
 dom.addEventListener('pointermove', e => {
+  if (dragMode === 'boxsel') {
+    const sb = document.getElementById('sel-box');
+    if (sb) {
+      const lx = Math.min(downX, e.clientX), ty = Math.min(downY, e.clientY);
+      const ww = Math.abs(e.clientX - downX), hh = Math.abs(e.clientY - downY);
+      sb.style.left = lx + 'px'; sb.style.top = ty + 'px'; sb.style.width = ww + 'px'; sb.style.height = hh + 'px';
+      sb.className = (e.clientX < downX) ? 'crossing' : '';
+    }
+    return;
+  }
   if (dragMode === 'makas' && dragMakas) {
     const dx = e.clientX - prevX, dy = e.clientY - prevY;
     prevX = e.clientX; prevY = e.clientY;
@@ -3986,7 +4170,7 @@ dom.addEventListener('pointermove', e => {
     const sn = findSnapPoint(e.clientX, e.clientY, e);
     if (sn) {
       snapSphere.position.copy(sn.point);
-      const sc = Math.max(0.45, Math.min(1.3, spherical.r * 0.020));
+      const sc = Math.max(0.24, Math.min(0.70, pxToWorld(4.2) / 0.16));
       snapSphere.scale.set(sc, sc, sc);
       snapSphere.material.color.set(sn.kind === 'node' ? 0xfacc15 : (sn.kind === 'mid' ? 0x22d3ee : 0xf97316));
       snapSphere.visible = true;
@@ -4028,6 +4212,17 @@ dom.addEventListener('pointerup', e => {
   const moved = Math.hypot(e.clientX - downX, e.clientY - downY);
   const wasDrag = dragMode;
   dragMode = null; dragMakas = null;
+  if (wasDrag === 'boxsel') {
+    const sb = document.getElementById('sel-box');
+    if (sb) sb.style.display = 'none';
+    if (moved >= 6) {
+      performBoxSelection(downX, downY, e.clientX, e.clientY);
+      return;
+    }
+    // Tiny click inside box-select mode -> normal click-to-toggle select!
+    inspectClick(e);
+    return;
+  }
   if (moved >= 6 || e.button !== 0) return;
 
   if (makasAcik) {
@@ -4244,9 +4439,13 @@ window.addEventListener('keydown', e => {
     if (drawAcik && weaveSelected.length) { clearWeaveSelection(); showBanner(drawBannerText()); return; }
     if (drawAcik && activePoly) { finishPolyline(); return; }
     if (makasAcik) { setMakasMode(false); return; }
+    if (boxSelectAcik) { setBoxSelectMode(false); return; }
     if (drawAcik) { setDrawMode(false); return; }
-    if (selectedSpec) { clearSelectionGlow(); return; }
+    if (selectedSpecs.length) { clearSelectionGlow(); return; }
     if (makaslar.length) { clearAllMakas(); return; }
+  }
+  if ((k === 'delete' || k === 'backspace') && !drawAcik && selectedSpecs.length) {
+    e.preventDefault(); deleteSelectedBars(); return;
   }
   if ((k === 'enter' || k === ' ') && drawAcik && drawTool === 'fork' && forkState && forkState.targets.length >= 1) {
     e.preventDefault(); const st = forkState; cancelForkState(); commitFork(st.info, st.targets); return;
@@ -4266,6 +4465,7 @@ window.addEventListener('keydown', e => {
   else if (k === '2') switchMode('alta');
   else if (k === 'p') setProjection('persp');
   else if (k === 'o') setProjection('ortho');
+  else if (k === 'b') toggleBoxSelectMode();
   else if (k === 'm') toggleMakasMode();
   else if (k === 'd') toggleDrawMode();
   else if (k === 't' && aktifMakas) flipMakas(aktifMakas.no);
