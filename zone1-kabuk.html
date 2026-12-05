@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-<title>Zone 1 v20 — Parametrik Kabuk Stüdyosu (⬚ Çoklu &amp; Kutu Seçim · ✦ İnce CAD Vurgusu · 💾 SAP2000 Hazır)</title>
+<title>Zone 1 v21 — Parametrik Kabuk Stüdyosu (🔒 Yatay Halka Z-Kilidi · ⫯ Tel+Nokta · ✥ AltGr Düğüm Taşı)</title>
 <style>
   :root {
     --panel: rgba(255, 255, 255, 0.93);
@@ -185,6 +185,20 @@
   #sel-box.crossing {
     border: 1.5px dashed #16a34a; background: rgba(22, 163, 74, 0.14);
   }
+  #sel-box.node-sel {
+    border: 1.8px dashed #ea580c; background: rgba(234, 88, 12, 0.15);
+  }
+  #node-move-box {
+    position: fixed; top: 62px; right: 12px; background: var(--panel); backdrop-filter: blur(10px);
+    border: 1.5px solid #ea580c; border-radius: 10px; padding: 10px 12px;
+    font-size: 11.5px; z-index: 21; display: none; width: 280px; box-shadow: var(--shadow);
+  }
+  .nm-grid { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 5px; margin: 7px 0; }
+  .nm-field { display: flex; flex-direction: column; gap: 2px; font-size: 10.2px; color: var(--muted); font-weight: 600; }
+  .nm-field input {
+    width: 100%; padding: 4px 5px; border-radius: 6px; border: 1px solid var(--panel-border);
+    background: var(--card-bg); color: var(--text); font-size: 11.5px; font-weight: 600; font-family: Consolas, monospace;
+  }
   #inspect-box {
     position: fixed; top: 62px; right: 12px; background: var(--panel); backdrop-filter: blur(10px);
     border: 1.5px solid rgba(234, 179, 8, 0.65); border-radius: 10px; padding: 10px 12px;
@@ -230,7 +244,7 @@
 </style>
 </head>
 <body>
-<div id="loading"><div class="spin"></div><div style="font-size:13px;">Zone 1 v20 — Çoklu &amp; Kutu Seçim, İnce CAD Orantıları &amp; Kayıt Yükleniyor...</div></div>
+<div id="loading"><div class="spin"></div><div style="font-size:13px;">Zone 1 v21 — Yatay Halka Z-Kilidi, Tel+Nokta Modu &amp; Tekla Düğüm Taşıma Yükleniyor...</div></div>
 <div id="canvas-wrap"></div>
 
 <button id="toggle-panel-btn" title="Paneli Aç / Kapat">☰ Panel</button>
@@ -239,7 +253,9 @@
   <button class="top-btn" id="btn-t9" onclick="switchMode('t9')"><span class="dot" style="background:#16a34a"></span>1 · Mevcut T9</button>
   <button class="top-btn active-rev" id="btn-alta" onclick="switchMode('alta')"><span class="dot" style="background:#ea580c"></span>2 · Yeni Kabuk (Onaylı)</button>
   <div class="sep"></div>
-  <button class="top-btn" id="btn-boxsel" onclick="toggleBoxSelectMode()" title="Kutuyla Çoklu Seçim (B): Soldan sağa = içeridekiler, sağdan sola = kesişenler · Normal modda tıklayarak da çoklu seçebilirsiniz">⬚ Kutu Seç</button>
+  <button class="top-btn" id="btn-boxsel" onclick="toggleBoxSelectMode()" title="Kutuyla Çoklu Çubuk Seçimi (B): Soldan sağa = içeridekiler, sağdan sola = kesişenler">⬚ Kutu Seç</button>
+  <button class="top-btn" id="btn-nodemove" onclick="toggleNodeMoveMode()" title="Tekla Düğüm Seç &amp; Taşı (N): Düğümleri pencereyle (veya her an AltGr+Sürükle ile) seçip 3B taşı">✥ Düğüm Taşı</button>
+  <button class="top-btn" id="btn-wire-top" onclick="toggleWireBtn()" title="Analitik Tel Çerçeve + Düğüm Noktaları Modu (W)">⫯ Tel+Nokta</button>
   <button class="top-btn" id="btn-makas" onclick="toggleMakasMode()" title="Taralı Kesit Düzlemi / Clipping Plane (M)">✂ Makas</button>
   <button class="top-btn" id="btn-draw" onclick="toggleDrawMode()" title="Parametrik Meridyen, Çatallama, Manuel Örgü &amp; Özellik Aktar (D)">✏ 3B Çiz</button>
   <button class="top-btn" id="btn-save-top" onclick="saveWorkspaceJson()" title="Tüm revizyonları SAP2000 aktarımı ve sonradan devam için .json olarak kaydet (Ctrl+S)">💾 Kaydet</button>
@@ -253,6 +269,20 @@
 <div id="mode-banner"></div>
 <div id="snap-hud"></div>
 <div id="sel-box"></div>
+
+<div id="node-move-box">
+  <div class="ib-sec" style="color:#ea580c;"><span id="nm-title">✥ 0 Düğüm Seçili</span><button class="solo-btn" onclick="clearSelectedNodes()" title="Düğüm Seçimini Temizle (Esc)">×</button></div>
+  <div class="ib-sub" id="nm-sub">AltGr + Sürükle ile pencere çizip düğüm ekleyin</div>
+  <div class="nm-grid">
+    <label class="nm-field">ΔX (m)<input type="number" id="nm-dx" step="0.05" value="0.00"></label>
+    <label class="nm-field">ΔY (m)<input type="number" id="nm-dy" step="0.05" value="0.00"></label>
+    <label class="nm-field">ΔZ (m)<input type="number" id="nm-dz" step="0.05" value="0.00"></label>
+  </div>
+  <div class="ib-actions" style="margin-top:4px;padding-top:5px;">
+    <button class="d-btn ok" style="padding:4px 8px;font-size:10.8px;" onclick="applyNumericNodeMove()">✓ Taşı</button>
+    <button class="d-btn param-on" id="nm-pick-btn" style="padding:4px 8px;font-size:10.8px;" onclick="startInteractiveNodeMove()" title="Referans noktası -> Hedef noktası tıklayarak 3B taşı">✥ 2-Tık Taşı</button>
+  </div>
+</div>
 
 <div id="inspect-box">
   <div class="ib-sec"><span id="ib-sec">—</span><button class="solo-btn" onclick="clearSelectionGlow()" title="Seçimi Temizle (Esc)">×</button></div>
@@ -302,6 +332,7 @@
     <button id="ms-ring" style="width:auto;padding:0 5px;font-size:10.5px;" onclick="setManualKind('ring')">Halka</button>
     <button id="ms-mer" style="width:auto;padding:0 5px;font-size:10.5px;" onclick="setManualKind('mer')">Meridyen</button>
     <button id="ms-rim" style="width:auto;padding:0 5px;font-size:10.5px;" onclick="setManualKind('rim')">Kemer</button>
+    <button id="ms-zlock" style="width:auto;padding:0 5px;font-size:10.5px;border-left:1px solid var(--panel-border);" onclick="toggleManualZLock()" title="Açıkken 2. nokta 1. noktanın Z kotuna kilitlenir (kabuk yatay halkaları tam yatay ΔZ=0,00 m olur!)">🔒 Z Sabit</button>
     <button id="ms-chain" style="width:auto;padding:0 5px;font-size:10.5px;border-left:1px solid var(--panel-border);" onclick="toggleManualChain()" title="Açıkken poliline gibi zincirleme devam eder; kapalıyken 2 tık = 1 çubuk">2-Tık</button>
   </span>
   <button class="d-btn" id="dt-match" onclick="setDrawTool('match')" title="Bir elemanın kesit ve grup özelliğini alıp tıkladığınız diğer elemanlara aktar (Özellik Fırçası)">🖌 Özellik Aktar</button>
@@ -414,7 +445,7 @@
 
     <!-- TAB 3: KAMERA, İSTATİSTİK & TEMA -->
     <div class="sb-pane" id="pane-cam">
-      <div class="sec-title"><span>Zone 1 Özeti — v20</span><span style="color:#059669">13 PETAL</span></div>
+      <div class="sec-title"><span>Zone 1 Özeti — v21</span><span style="color:#059669">13 PETAL</span></div>
       <div class="stat-grid">
         <div class="stat-card"><div class="stat-lbl">Dış &amp; Yan Petaller</div><div class="stat-val" id="st-c1-a">—</div><div class="stat-sub" id="st-c1-t9">—</div></div>
         <div class="stat-card"><div class="stat-lbl">Tüm 13 Petal Kabuk</div><div class="stat-val" id="st-all-a">—</div><div class="stat-sub" id="st-all-t9">—</div></div>
@@ -453,7 +484,7 @@
         <input type="range" id="core-op" min="0.15" max="1.0" step="0.05" value="0.88" oninput="updateCoreOp()">
         <span id="core-val" style="font-size:11px;width:34px;text-align:right;">88%</span>
       </div>
-      <label class="layer-row"><span class="layer-lbl">İnce Tel Çerçeve Modu</span><input type="checkbox" id="chk-wire" onchange="toggleWire()"></label>
+      <label class="layer-row"><span class="layer-lbl">Tel Çerçeve + Düğüm Noktaları (W)</span><input type="checkbox" id="chk-wire" onchange="toggleWire()"></label>
     </div>
   </div>
 </div>
@@ -734,7 +765,7 @@ const allBarMeshes = [];
 const MODEL_BBOX = new THREE.Box3(new THREE.Vector3(1e9,1e9,1e9), new THREE.Vector3(-1e9,-1e9,-1e9));
 
 function fillBarMatrices(im, bars, mult) {
-  const wScale = wireMode ? 0.30 : mult;
+  const wScale = wireMode ? 0.085 : mult;
   let shown = 0;
   for (let i = 0; i < bars.length; i++) {
     const b = bars[i];
@@ -979,6 +1010,7 @@ function applyLayers(rebuildMatrices = false) {
   }
   document.getElementById('vis-count-badge').textContent = visBars.toLocaleString('tr-TR') + ' çubuk';
   snapCacheDirty = true;
+  if (typeof wireNodesReady !== 'undefined' && wireNodesReady) rebuildWireNodesOverlay();
   if (makaslar.length) updateCutOverlays();
   if (typeof scheduleAutoSave === 'function' && !isRestoringWorkspace) scheduleAutoSave();
 }
@@ -1353,6 +1385,7 @@ function updateMakasVisuals(rebuildList = true) {
   }
   if (rebuildList) renderMakasList();
   snapCacheDirty = true;
+  if (typeof wireNodesReady !== 'undefined' && wireNodesReady && wireMode) rebuildWireNodesOverlay();
   scheduleCutOverlayUpdate();
 }
 
@@ -1392,7 +1425,8 @@ function setMakasMode(on) {
   makasAcik = on; previewSq.visible = false;
   if (on && drawAcik) setDrawMode(false);
   if (on && boxSelectAcik) setBoxSelectMode(false);
-  dom.style.cursor = on ? 'crosshair' : (drawAcik || boxSelectAcik ? 'crosshair' : 'default');
+  if (on && nodeMoveMode) setNodeMoveMode(false);
+  dom.style.cursor = on ? 'crosshair' : (drawAcik || boxSelectAcik || nodeMoveMode ? 'crosshair' : 'default');
   showBanner(on ? '✂ Makas Modu: Kesit düzlemi koymak istediğiniz yüzeye tıklayın (Esc: İptal)' : (drawAcik ? drawBannerText() : ''));
   renderMakasList();
 }
@@ -1419,6 +1453,7 @@ let forkMode = 'auto'; // 'auto' (1-click auto left/right targets) | 'manual' (p
 let forkState = null; // { info, targets: [Vector3], hlObjs: [] } during manual-target fork
 let manualKind = 'diag'; // 'diag' | 'vfork' | 'ring' | 'mer' | 'rim'
 let manualChainMode = false; // false = 2-click per bar, true = continuous polyline chain
+let manualZLock = false; // true = lock 2nd point to 1st point's Z elevation (auto-ON for Halka!)
 let manualFirstPt = null, manualFirstDot = null;
 const MANUAL_PRESETS = {
   diag:  { label: 'Çapraz',       sec: 'O_140x6,0',  r: 0.070, defGrp: 'diag' },
@@ -1427,9 +1462,13 @@ const MANUAL_PRESETS = {
   mer:   { label: 'Ana Meridyen', sec: 'O_356x12,5', r: 0.178, defGrp: 'mer'  },
   rim:   { label: 'Çevre Kemeri', sec: 'O_356x16,0', r: 0.178, defGrp: 'rim'  },
 };
-// v20: True Multi-Select (Click-to-Toggle + Box Select), Match Properties & Multi-Group state
+// v21: True Multi-Select, Tekla Node Window-Select & Move, Match Properties & Multi-Group state
 let selectedSpecs = [];
 let boxSelectAcik = false;
+let nodeMoveMode = false;
+let selectedNodes = []; // [{ key, pt: Vector3 }]
+let nodeMovePickStage = 0; // 0 = idle, 1 = pick ref pt, 2 = pick dest pt
+let nodeMoveRefPt = null;
 let matchSource = null;
 let matchCopySec = true, matchCopyGrp = true;
 let assignMode = 'replace'; // 'replace' (Taşı) | 'add' (+ Ekle) | 'remove' (− Çıkar)
@@ -1584,7 +1623,7 @@ function makeTubeBetween(p1, p2, radius, colorHex) {
 function positionTypedBar(mesh, p1, p2, bW, hD, extraScale = 1.0) {
   const len = p1.distanceTo(p2);
   if (len < 0.005) { mesh.visible = false; return; }
-  const wScale = (wireMode ? 0.30 : radMult) * extraScale;
+  const wScale = (wireMode ? 0.085 : radMult) * extraScale;
   mesh.visible = true;
   mesh.position.addVectors(p1, p2).multiplyScalar(0.5);
   const d = new THREE.Vector3().subVectors(p2, p1).divideScalar(len);
@@ -1603,12 +1642,69 @@ function makeTypedBarMesh(p1, p2, bW, hD, shapeCode, colorHex) {
   return m;
 }
 
-// Crisp CAD-Proportioned Centerline + Tiny Grip Endpoint Highlight Groups!
+// Crisp CAD-Proportioned Centerline + Tiny Grip Endpoint Highlight Groups + Wireframe Nodes + Tekla Node Move!
 var glowGroupsReady = false;
+var wireNodesReady = false;
 const selectGlowGrp = new THREE.Group(); selectGlowGrp.renderOrder = 95; scene.add(selectGlowGrp);
 const matchSrcGlowGrp = new THREE.Group(); matchSrcGlowGrp.renderOrder = 96; scene.add(matchSrcGlowGrp);
 const hoverGlowGrp = new THREE.Group(); hoverGlowGrp.renderOrder = 94; scene.add(hoverGlowGrp);
+const selectedNodeGrp = new THREE.Group(); selectedNodeGrp.renderOrder = 98; scene.add(selectedNodeGrp);
+const movePreviewGrp = new THREE.Group(); movePreviewGrp.renderOrder = 97; scene.add(movePreviewGrp);
+const wireNodesGrp = new THREE.Group(); wireNodesGrp.visible = false; scene.add(wireNodesGrp);
 glowGroupsReady = true;
+
+function makeCrispDotTexture() {
+  const c = document.createElement('canvas'); c.width = c.height = 64;
+  const g = c.getContext('2d');
+  g.clearRect(0, 0, 64, 64);
+  g.fillStyle = '#0f172a'; g.beginPath(); g.arc(32, 32, 24, 0, Math.PI * 2); g.fill();
+  g.fillStyle = '#38bdf8'; g.beginPath(); g.arc(32, 32, 18, 0, Math.PI * 2); g.fill();
+  g.lineWidth = 4; g.strokeStyle = '#ffffff'; g.stroke();
+  return new THREE.CanvasTexture(c);
+}
+const wireNodeMat = new THREE.PointsMaterial({
+  map: makeCrispDotTexture(), size: 6.5, sizeAttenuation: false,
+  transparent: true, alphaTest: 0.18, clippingPlanes: CLIP_PLANES
+});
+wireNodesReady = true;
+
+function rebuildWireNodesOverlay() {
+  while (wireNodesGrp.children.length) {
+    const ch = wireNodesGrp.children.pop();
+    if (ch.geometry) ch.geometry.dispose();
+  }
+  wireNodesGrp.visible = !!wireMode;
+  if (!wireMode) return;
+  const coords = [], seen = new Set();
+  const pushN = (x, y, z) => {
+    _v1.set(x, y, z);
+    if (CLIP_PLANES.some(pl => pl.distanceToPoint(_v1) < -0.04)) return;
+    const k = `${Math.round(x*25)}_${Math.round(y*25)}_${Math.round(z*25)}`;
+    if (seen.has(k)) return; seen.add(k);
+    coords.push(x, y, z);
+  };
+  [grpShared, curMode === 't9' ? grpT9 : grpRev].forEach(g => {
+    if (!g.visible) return;
+    g.children.forEach(c => {
+      if (!c.visible || !c.userData.bars) return;
+      for (const b of c.userData.bars) {
+        if (!barPassesFilter(b)) continue;
+        pushN(b[0], b[1], b[2]); pushN(b[3], b[4], b[5]);
+      }
+    });
+  });
+  sketchGrp.children.forEach(ch => {
+    if (!ch.visible || !ch.userData || !ch.userData.p1 || !ch.userData.p2) return;
+    pushN(ch.userData.p1.x, ch.userData.p1.y, ch.userData.p1.z);
+    pushN(ch.userData.p2.x, ch.userData.p2.y, ch.userData.p2.z);
+  });
+  if (!coords.length) return;
+  const geo = new THREE.BufferGeometry();
+  geo.setAttribute('position', new THREE.Float32BufferAttribute(coords, 3));
+  const pts = new THREE.Points(geo, wireNodeMat);
+  pts.renderOrder = 80;
+  wireNodesGrp.add(pts);
+}
 
 const geoNodeCore = new THREE.SphereGeometry(1.0, 12, 12);
 const geoNodeRing = new THREE.SphereGeometry(1.26, 12, 12);
@@ -1623,7 +1719,7 @@ function pxToWorld(px) {
 function updateGlowMarkerScales() {
   const rAxis = Math.max(0.012, Math.min(0.036, pxToWorld(1.6)));
   const rNode = Math.max(0.028, Math.min(0.105, pxToWorld(3.8)));
-  [selectGlowGrp, matchSrcGlowGrp, hoverGlowGrp].forEach(grp => {
+  [selectGlowGrp, matchSrcGlowGrp, hoverGlowGrp, selectedNodeGrp].forEach(grp => {
     grp.children.forEach(ch => {
       if (!ch.userData) return;
       if (ch.userData.isGlowAxis && ch.userData.p1 && ch.userData.p2) {
@@ -2283,8 +2379,23 @@ function commitFork(info, targetPts) {
 // =========================================================================
 // ╱ MANUEL ÖR (DÜĞÜMDEN DÜĞÜME ÇAPRAZ, V-ÇATAL, HALKA, MERİDYEN, KEMER)
 // =========================================================================
+function syncManualZLockBtn() {
+  const el = document.getElementById('ms-zlock');
+  if (!el) return;
+  el.style.background = manualZLock ? 'rgba(2,132,199,0.22)' : '';
+  el.style.color = manualZLock ? 'var(--accent)' : '';
+  el.textContent = manualZLock ? '🔒 Z Sabit' : '🔓 Z Serbest';
+}
+function toggleManualZLock() {
+  manualZLock = !manualZLock;
+  syncManualZLockBtn();
+  if (drawAcik && drawTool === 'manual') showBanner(drawBannerText());
+}
 function setManualKind(k) {
   manualKind = k;
+  // Auto-enable horizontal Z-lock when drawing Kabuk Yatay Halkaları!
+  manualZLock = (k === 'ring');
+  syncManualZLockBtn();
   ['diag','vfork','ring','mer','rim'].forEach(id => {
     const el = document.getElementById('ms-' + id);
     if (!el) return;
@@ -2293,6 +2404,65 @@ function setManualKind(k) {
     el.style.color = on ? 'var(--accent)' : '';
   });
   if (drawAcik && drawTool === 'manual') showBanner(drawBannerText());
+}
+// Exact Z-locked snap: intersects ANY visible meridian/bar crossing Z = zLock so horizontal rings stay 0.000 m dead-level!
+function findZLockedSnapPoint(clientX, clientY, e, zLock) {
+  let best = null, bestPx = 22;
+  const checkBar = (x1, y1, z1, x2, y2, z2, sec) => {
+    const zLo = Math.min(z1, z2), zHi = Math.max(z1, z2);
+    if (zLock < zLo - 0.10 || zLock > zHi + 0.10) return;
+    const dz = z2 - z1;
+    let qx, qy;
+    if (Math.abs(dz) > 0.04) {
+      const t = Math.max(0, Math.min(1, (zLock - z1) / dz));
+      qx = x1 + t * (x2 - x1); qy = y1 + t * (y2 - y1);
+    } else {
+      // Nearly horizontal bar right at zLock -> check both endpoints
+      for (const [ex, ey] of [[x1, y1], [x2, y2]]) {
+        _v1.set(ex, ey, zLock);
+        if (CLIP_PLANES.some(pl => pl.distanceToPoint(_v1) < -0.04)) continue;
+        const sp = projectToScreen(_v1);
+        if (sp.z < -1 || sp.z > 1) continue;
+        const dp = Math.hypot(sp.x - clientX, sp.y - clientY);
+        if (dp < bestPx) { bestPx = dp; best = { point: _v1.clone(), kind: 'zlock_node', sec }; }
+      }
+      return;
+    }
+    _v1.set(qx, qy, zLock);
+    if (CLIP_PLANES.some(pl => pl.distanceToPoint(_v1) < -0.04)) return;
+    const sp = projectToScreen(_v1);
+    if (sp.z < -1 || sp.z > 1) return;
+    const dp = Math.hypot(sp.x - clientX, sp.y - clientY);
+    if (dp < bestPx) { bestPx = dp; best = { point: _v1.clone(), kind: 'zlock_bar', sec }; }
+  };
+
+  if (snapEnabled) {
+    [grpShared, curMode === 't9' ? grpT9 : grpRev].forEach(g => {
+      if (!g.visible) return;
+      g.children.forEach(c => {
+        if (!c.visible || !c.userData.bars) return;
+        for (const b of c.userData.bars) {
+          if (!barPassesFilter(b)) continue;
+          checkBar(b[0], b[1], b[2], b[3], b[4], b[5], DATA.sec_vocab[b[10]] || '');
+        }
+      });
+    });
+    sketchGrp.children.forEach(ch => {
+      if (!ch.visible || !ch.userData || !ch.userData.p1 || !ch.userData.p2) return;
+      if (!ch.userData.isManualBar && !ch.userData.isSketchMeridian) return;
+      const p1 = ch.userData.p1, p2 = ch.userData.p2;
+      checkBar(p1.x, p1.y, p1.z, p2.x, p2.y, p2.z, ch.userData.sec || ch.userData.kindLabel || '');
+    });
+  }
+  if (best) return best;
+  // Fallback: intersect mouse ray directly with exact horizontal plane Z = zLock!
+  const rect = dom.getBoundingClientRect();
+  const mouse = new THREE.Vector2(((clientX - rect.left) / rect.width) * 2 - 1, -((clientY - rect.top) / rect.height) * 2 + 1);
+  raycaster.setFromCamera(mouse, activeCam);
+  const pl = new THREE.Plane(new THREE.Vector3(0, 0, 1), -zLock);
+  const out = new THREE.Vector3();
+  if (raycaster.ray.intersectPlane(pl, out)) return { point: out, kind: 'zlock_plane', sec: '' };
+  return null;
 }
 function toggleManualChain() {
   manualChainMode = !manualChainMode;
@@ -2414,11 +2584,12 @@ function setBoxSelectMode(on) {
   boxSelectAcik = on;
   if (on && makasAcik) setMakasMode(false);
   if (on && drawAcik) setDrawMode(false);
+  if (on && nodeMoveMode) setNodeMoveMode(false);
   const btn = document.getElementById('btn-boxsel');
   if (btn) btn.className = 'top-btn' + (on ? ' active-draw' : '');
-  dom.style.cursor = on ? 'crosshair' : (drawAcik || makasAcik ? 'crosshair' : 'default');
+  dom.style.cursor = on ? 'crosshair' : (drawAcik || makasAcik || nodeMoveMode ? 'crosshair' : 'default');
   if (on) showBanner('⬚ Kutu Seçim Modu: Sol sürükleyip kutu çizin (Soldan→Sağa: içeridekiler · Sağdan→Sola: kesişenler) · Çıkmak için B veya Esc');
-  else if (!drawAcik && !makasAcik) showBanner('');
+  else if (!drawAcik && !makasAcik && !nodeMoveMode) showBanner('');
 }
 function toggleBoxSelectMode() { setBoxSelectMode(!boxSelectAcik); }
 
@@ -2787,6 +2958,274 @@ function performBoxSelection(x1, y1, x2, y2) {
 
   refreshSelectedInspectBox();
   showBanner(`⬚ Kutu seçimi (${crossing ? 'Kesişen' : 'Pencere'}): +${added} eleman eklendi · Toplam ${selectedSpecs.length} seçili`);
+}
+
+// =========================================================================
+// ✥ TEKLA TARZI DÜĞÜM / TUTAMAÇ PENCERE SEÇİMİ (AltGr + SÜRÜKLE) & 3B TAŞIMA (v21)
+// =========================================================================
+function nodeKey(p) { return `${Math.round(p.x*25)}_${Math.round(p.y*25)}_${Math.round(p.z*25)}`; }
+function clearMovePreview() {
+  while (movePreviewGrp.children.length) {
+    const c = movePreviewGrp.children.pop();
+    if (c.material) c.material.dispose();
+  }
+}
+function renderSelectedNodes() {
+  while (selectedNodeGrp.children.length) {
+    const c = selectedNodeGrp.children.pop();
+    if (c.material) c.material.dispose();
+  }
+  const box = document.getElementById('node-move-box');
+  if (!selectedNodes.length) {
+    if (box) box.style.display = 'none';
+    clearMovePreview();
+    nodeMovePickStage = 0; nodeMoveRefPt = null;
+    return;
+  }
+  const rNode = Math.max(0.032, Math.min(0.115, pxToWorld(4.6)));
+  const ringMat = new THREE.MeshBasicMaterial({ color: 0xffffff, depthTest: false, transparent: true, opacity: 0.96, clippingPlanes: CLIP_PLANES });
+  const coreMat = new THREE.MeshBasicMaterial({ color: 0xff00aa, depthTest: false, transparent: true, opacity: 0.98, clippingPlanes: CLIP_PLANES });
+  for (const sn of selectedNodes) {
+    const o = new THREE.Mesh(geoNodeRing, ringMat.clone());
+    o.position.copy(sn.pt); o.scale.set(rNode, rNode, rNode); o.renderOrder = 98;
+    o.userData = { isGlowNode: true, nodeMult: 1.2 };
+    const i = new THREE.Mesh(geoNodeCore, coreMat.clone());
+    i.position.copy(sn.pt); i.scale.set(rNode, rNode, rNode); i.renderOrder = 99;
+    i.userData = { isGlowNode: true, nodeMult: 1.2 };
+    selectedNodeGrp.add(o, i);
+  }
+  if (box) {
+    // Position cleanly below #inspect-box if both are open
+    const ib = document.getElementById('inspect-box');
+    box.style.top = (ib && ib.style.display === 'block') ? (ib.offsetTop + ib.offsetHeight + 8) + 'px' : '62px';
+    document.getElementById('nm-title').textContent = `✥ ${selectedNodes.length} Düğüm Seçili`;
+    document.getElementById('nm-sub').textContent = selectedSpecs.length
+      ? `${selectedSpecs.length} seçili çubuğun uçları · ΔX/ΔY/ΔZ girin veya 2-Tık Taşı`
+      : 'AltGr+Sürükle ile düğüm ekleyin · ΔX/ΔY/ΔZ veya 2-Tık Taşı';
+    box.style.display = 'block';
+  }
+}
+function clearSelectedNodes() {
+  selectedNodes = [];
+  nodeMovePickStage = 0; nodeMoveRefPt = null;
+  clearMovePreview();
+  renderSelectedNodes();
+  if (!drawAcik && !makasAcik && !boxSelectAcik && !nodeMoveMode) showBanner('');
+}
+function setNodeMoveMode(on) {
+  nodeMoveMode = on;
+  if (on && makasAcik) setMakasMode(false);
+  if (on && drawAcik) setDrawMode(false);
+  if (on && boxSelectAcik) setBoxSelectMode(false);
+  if (!on) { nodeMovePickStage = 0; nodeMoveRefPt = null; clearMovePreview(); }
+  const btn = document.getElementById('btn-nodemove');
+  if (btn) btn.className = 'top-btn' + (on ? ' active-cut' : '');
+  dom.style.cursor = on ? 'crosshair' : (drawAcik || makasAcik || boxSelectAcik ? 'crosshair' : 'default');
+  if (on) showBanner('✥ Tekla Düğüm Seç & Taşı: Pencere çizerek (veya tıklayarak) düğüm seçin · Taşımak için sağdaki karttan ✥ 2-Tık Taşı veya ΔX/ΔY/ΔZ kullanın');
+  else if (!drawAcik && !makasAcik && !boxSelectAcik) showBanner('');
+}
+function toggleNodeMoveMode() { setNodeMoveMode(!nodeMoveMode); }
+
+function performNodeBoxSelection(x1, y1, x2, y2) {
+  const minX = Math.min(x1, x2), maxX = Math.max(x1, x2);
+  const minY = Math.min(y1, y2), maxY = Math.max(y1, y2);
+  if (maxX - minX < 5 && maxY - minY < 5) return;
+  const inRect = sp => (sp.z >= -1 && sp.z <= 1 && sp.x >= minX && sp.x <= maxX && sp.y >= minY && sp.y <= maxY);
+  const ptClipped = p => CLIP_PLANES.some(pl => pl.distanceToPoint(p) < -0.04);
+
+  const existingKeys = new Set(selectedNodes.map(n => n.key));
+  let added = 0;
+  const tryAddPt = pt => {
+    if (ptClipped(pt)) return;
+    const sp = projectToScreen(pt);
+    if (!inRect(sp)) return;
+    const k = nodeKey(pt);
+    if (existingKeys.has(k)) return;
+    existingKeys.add(k);
+    selectedNodes.push({ key: k, pt: pt.clone() });
+    added++;
+  };
+
+  if (selectedSpecs.length > 0) {
+    // Tekla exact behavior: when parts are already selected, AltGr+window grabs ONLY handles of those selected parts!
+    for (const s of selectedSpecs) { tryAddPt(s.p1); tryAddPt(s.p2); }
+  } else {
+    // Otherwise grab ALL visible steel joints inside the window!
+    [grpShared, curMode === 't9' ? grpT9 : grpRev].forEach(g => {
+      if (!g.visible) return;
+      g.children.forEach(c => {
+        if (!c.visible || !c.userData.bars) return;
+        for (const b of c.userData.bars) {
+          if (!barPassesFilter(b)) continue;
+          _v1.set(b[0], b[1], b[2]); tryAddPt(_v1);
+          _v2.set(b[3], b[4], b[5]); tryAddPt(_v2);
+        }
+      });
+    });
+    sketchGrp.children.forEach(ch => {
+      if (!ch.visible || !ch.userData || !ch.userData.p1 || !ch.userData.p2) return;
+      if (!ch.userData.isManualBar && !ch.userData.isSketchMeridian) return;
+      tryAddPt(ch.userData.p1); tryAddPt(ch.userData.p2);
+    });
+  }
+  renderSelectedNodes();
+  showBanner(`✥ ${added} düğüm eklendi · Toplam ${selectedNodes.length} düğüm seçili → ΔX/ΔY/ΔZ girin veya "✥ 2-Tık Taşı"ya basın`);
+}
+
+function startInteractiveNodeMove() {
+  if (!selectedNodes.length) { showBanner('⚠ Önce AltGr + Sürükle ile taşımak istediğiniz düğümleri seçin'); return; }
+  nodeMovePickStage = 1; nodeMoveRefPt = null;
+  clearMovePreview();
+  dom.style.cursor = 'crosshair';
+  showBanner(`✥ 2-Tık Düğüm Taşı (1/2): Referans başlangıç noktasını tıklayın (${selectedNodes.length} düğüm taşınacak · Esc: İptal)`);
+}
+
+function updateMovePreview(dx, dy, dz) {
+  clearMovePreview();
+  if (!selectedNodes.length) return;
+  const delta = new THREE.Vector3(dx, dy, dz);
+  const matchesSelected = pt => selectedNodes.some(sn => sn.pt.distanceTo(pt) < 0.045);
+  const rAxis = Math.max(0.014, Math.min(0.036, pxToWorld(1.8)));
+  const rNode = Math.max(0.032, Math.min(0.11, pxToWorld(4.2)));
+  const lineMat = new THREE.MeshBasicMaterial({ color: 0xf97316, depthTest: false, transparent: true, opacity: 0.92, clippingPlanes: CLIP_PLANES });
+  const dotMat  = new THREE.MeshBasicMaterial({ color: 0x00f5ff, depthTest: false, transparent: true, opacity: 0.95, clippingPlanes: CLIP_PLANES });
+
+  for (const sn of selectedNodes) {
+    const np = sn.pt.clone().add(delta);
+    const d = new THREE.Mesh(geoNodeCore, dotMat.clone());
+    d.position.copy(np); d.scale.set(rNode, rNode, rNode); movePreviewGrp.add(d);
+    const mv = new THREE.Mesh(geoUnitCyl, lineMat.clone());
+    positionTube(mv, sn.pt, np, rAxis * 0.7); movePreviewGrp.add(mv);
+  }
+  const addPrevSeg = (p1, p2) => {
+    const m1 = matchesSelected(p1), m2 = matchesSelected(p2);
+    if (!m1 && !m2) return;
+    const a = m1 ? p1.clone().add(delta) : p1;
+    const b = m2 ? p2.clone().add(delta) : p2;
+    const t = new THREE.Mesh(geoUnitCyl, lineMat.clone());
+    positionTube(t, a, b, rAxis); movePreviewGrp.add(t);
+  };
+  if (selectedSpecs.length > 0) {
+    for (const s of selectedSpecs) addPrevSeg(s.p1, s.p2);
+  } else {
+    [grpShared, curMode === 't9' ? grpT9 : grpRev].forEach(g => {
+      if (!g.visible) return;
+      g.children.forEach(c => {
+        if (!c.visible || !c.userData.bars) return;
+        for (const b of c.userData.bars) {
+          if (!barPassesFilter(b)) continue;
+          addPrevSeg(new THREE.Vector3(b[0], b[1], b[2]), new THREE.Vector3(b[3], b[4], b[5]));
+        }
+      });
+    });
+    sketchGrp.children.forEach(ch => {
+      if (!ch.visible || !ch.userData || !ch.userData.p1 || !ch.userData.p2) return;
+      if (!ch.userData.isManualBar && !ch.userData.isSketchMeridian) return;
+      addPrevSeg(ch.userData.p1, ch.userData.p2);
+    });
+  }
+}
+
+function applyNumericNodeMove() {
+  const dx = parseFloat(document.getElementById('nm-dx').value) || 0;
+  const dy = parseFloat(document.getElementById('nm-dy').value) || 0;
+  const dz = parseFloat(document.getElementById('nm-dz').value) || 0;
+  if (Math.hypot(dx, dy, dz) < 0.001) { showBanner('⚠ En az bir ΔX, ΔY veya ΔZ değeri girin'); return; }
+  commitMoveNodes(dx, dy, dz);
+}
+
+function commitMoveNodes(dx, dy, dz) {
+  if (!selectedNodes.length) return;
+  const delta = new THREE.Vector3(dx, dy, dz);
+  const origNodePts = selectedNodes.map(sn => sn.pt.clone());
+  const matchesSelected = pt => origNodePts.some(op => op.distanceTo(pt) < 0.045);
+  const onlySelectedBars = selectedSpecs.length > 0;
+  const selKeySet = onlySelectedBars ? new Set(selectedSpecs.map(s => s.selKey)) : null;
+
+  const sketchMoves = [];
+  const existingPromotes = [];
+  const dotMoves = [];
+
+  // 1. Move matching endpoints on ALL visible sketch / modified bars
+  sketchGrp.children.forEach(ch => {
+    if (!ch.visible || !ch.userData) return;
+    if (ch.userData.p1 && ch.userData.p2 && (ch.userData.isManualBar || ch.userData.isSketchMeridian)) {
+      if (onlySelectedBars && !selKeySet.has('sk_' + ch.uuid)) return;
+      const m1 = matchesSelected(ch.userData.p1), m2 = matchesSelected(ch.userData.p2);
+      if (!m1 && !m2) return;
+      const prevP1 = ch.userData.p1.clone(), prevP2 = ch.userData.p2.clone();
+      const newP1 = m1 ? prevP1.clone().add(delta) : prevP1.clone();
+      const newP2 = m2 ? prevP2.clone().add(delta) : prevP2.clone();
+      ch.userData.p1 = newP1; ch.userData.p2 = newP2;
+      if (ch.userData.isTypedMesh) {
+        positionTypedBar(ch, newP1, newP2, ch.userData.bW || 0.2, ch.userData.hD || 0.2, 1.0);
+      } else {
+        positionTube(ch, newP1, newP2, ch.userData.barRadius || 0.12);
+      }
+      if (ch.userData.isSketchMeridian && Array.isArray(ch.userData.sketchChainPts)) {
+        for (const cp of ch.userData.sketchChainPts) {
+          if (matchesSelected(cp)) cp.add(delta);
+        }
+      }
+      sketchMoves.push({ mesh: ch, prevP1, prevP2, newP1, newP2 });
+    } else if (!ch.userData.p1 && ch.isMesh && ch.position && matchesSelected(ch.position)) {
+      const prevPos = ch.position.clone();
+      ch.position.add(delta);
+      dotMoves.push({ mesh: ch, prevPos, newPos: ch.position.clone() });
+    }
+  });
+
+  // 2. Promote matching untouched existing InstancedMesh bars into modifiedExistingBars with moved endpoints!
+  [grpShared, curMode === 't9' ? grpT9 : grpRev].forEach(g => {
+    if (!g.visible) return;
+    g.children.forEach(c => {
+      if (!c.visible || !c.userData.bars) return;
+      const lk = c.userData.layerKey || 'mer';
+      for (const b of c.userData.bars) {
+        if (!barPassesFilter(b)) continue;
+        const bk = barKey(b);
+        if (onlySelectedBars && !selKeySet.has('ex_' + bk)) continue;
+        const p1 = new THREE.Vector3(b[0], b[1], b[2]), p2 = new THREE.Vector3(b[3], b[4], b[5]);
+        const m1 = matchesSelected(p1), m2 = matchesSelected(p2);
+        if (!m1 && !m2) continue;
+        const newP1 = m1 ? p1.clone().add(delta) : p1.clone();
+        const newP2 = m2 ? p2.clone().add(delta) : p2.clone();
+        const col = getGroupDef(lk).color;
+        const sc = b[8] || 0, bW = b[6], hD = b[7], sec = DATA.sec_vocab[b[10]] || '';
+        const m = makeTypedBarMesh(newP1, newP2, bW, hD, sc, col);
+        m.userData = {
+          pickable: true, isManualBar: true, isModifiedExisting: true, isTypedMesh: true,
+          origBarKey: bk, origBar: b, origLayerKey: lk,
+          groups: [lk], groupKey: lk, sec, shapeCode: sc, bW, hD,
+          barRadius: Math.max(bW, hD) * 0.5, kindLabel: ROLE_TR[b[9]] || 'Çubuk',
+          p1: newP1, p2: newP2
+        };
+        sketchGrp.add(m);
+        modifiedExistingBars.set(bk, { mesh: m, origBar: b, origLayerKey: lk, groups: [lk], sec, bW, hD, shapeCode: sc, roleIdx: b[9] });
+        existingPromotes.push({ bk, mesh: m, origP1: p1, origP2: p2, newP1, newP2 });
+      }
+    });
+  });
+
+  const totBars = sketchMoves.length + existingPromotes.length;
+  if (!totBars) { showBanner('⚠ Seçili düğümlere bağlı taşınacak çubuk bulunamadı'); return; }
+
+  // Update selectedNodes to their new coordinates so user can keep nudging cleanly!
+  selectedNodes = selectedNodes.map(sn => {
+    const np = sn.pt.clone().add(delta);
+    return { key: nodeKey(np), pt: np };
+  });
+  nodeMovePickStage = 0; nodeMoveRefPt = null;
+  clearMovePreview();
+
+  sketchItems.push({
+    type: 'move_nodes', dx, dy, dz, nodeCount: origNodePts.length,
+    sketchMoves, existingPromotes, dotMoves, objs: [], suppressed: []
+  });
+  applyLayers(existingPromotes.length > 0);
+  if (selectedSpecs.length) refreshSelectedInspectBox();
+  renderSelectedNodes();
+  showBanner(`✥ ${origNodePts.length} düğüm (${totBars} bağlı çubuk) taşındı: Δ=(${dx.toFixed(2)}, ${dy.toFixed(2)}, ${dz.toFixed(2)}) m · Ctrl+Z: Geri Al`);
 }
 
 function matchPropsAtEvent(e) {
@@ -3380,10 +3819,11 @@ function setDrawMode(on) {
   drawAcik = on;
   if (on && makasAcik) setMakasMode(false);
   if (on && boxSelectAcik) setBoxSelectMode(false);
+  if (on && nodeMoveMode) setNodeMoveMode(false);
   if (!on) { finishPolyline(); cancelMerFirst(); cancelManualFirst(); cancelForkState(); clearBetweenHighlight(); clearWeaveSelection(); clearZBarHighlight(); clearHoverGlow(); repickMatchSource(); snapSphere.visible = false; rubberTube.visible = false; merPreviewGrp.visible = false; document.getElementById('snap-hud').style.display = 'none'; }
   document.getElementById('btn-draw').className = 'top-btn' + (on ? ' active-draw' : '');
   document.getElementById('draw-bar').className = on ? 'open' : '';
-  dom.style.cursor = on ? 'crosshair' : (makasAcik || boxSelectAcik ? 'crosshair' : 'default');
+  dom.style.cursor = on ? 'crosshair' : (makasAcik || boxSelectAcik || nodeMoveMode ? 'crosshair' : 'default');
   showBanner(on ? drawBannerText() : '');
 }
 function toggleDrawMode() { setDrawMode(!drawAcik); }
@@ -3519,6 +3959,30 @@ function undoDraw() {
       }
       needMatrixRebuild = true;
     }
+  } else if (last.type === 'move_nodes') {
+    if (last.sketchMoves) {
+      for (const sm of last.sketchMoves) {
+        const ch = sm.mesh;
+        ch.userData.p1 = sm.prevP1.clone(); ch.userData.p2 = sm.prevP2.clone();
+        if (ch.userData.isTypedMesh) positionTypedBar(ch, ch.userData.p1, ch.userData.p2, ch.userData.bW || 0.2, ch.userData.hD || 0.2, 1.0);
+        else positionTube(ch, ch.userData.p1, ch.userData.p2, ch.userData.barRadius || 0.12);
+      }
+    }
+    if (last.dotMoves) {
+      for (const dm of last.dotMoves) dm.mesh.position.copy(dm.prevPos);
+    }
+    if (last.existingPromotes && last.existingPromotes.length) {
+      for (const ep of last.existingPromotes) {
+        sketchGrp.remove(ep.mesh);
+        modifiedExistingBars.delete(ep.bk);
+      }
+      needMatrixRebuild = true;
+    }
+    if (selectedNodes.length) {
+      const inv = new THREE.Vector3(-last.dx, -last.dy, -last.dz);
+      selectedNodes = selectedNodes.map(sn => { const np = sn.pt.clone().add(inv); return { key: nodeKey(np), pt: np }; });
+      renderSelectedNodes();
+    }
   }
   if (last.suppressed && last.suppressed.length) {
     for (const bk of last.suppressed) suppressedBarKeys.delete(bk);
@@ -3528,7 +3992,7 @@ function undoDraw() {
   if (selectedSpecs.length) refreshSelectedInspectBox();
 }
 function clearDrawings() {
-  finishPolyline(); cancelMerFirst(); cancelManualFirst(); cancelForkState(); clearBetweenHighlight(); clearWeaveSelection(); repickMatchSource(); clearSelectionGlow(); clearHoverGlow();
+  finishPolyline(); cancelMerFirst(); cancelManualFirst(); cancelForkState(); clearBetweenHighlight(); clearWeaveSelection(); repickMatchSource(); clearSelectionGlow(); clearSelectedNodes(); clearHoverGlow();
   for (const it of sketchItems) {
     if (it.objs) it.objs.forEach(o => sketchGrp.remove(o));
   }
@@ -3575,6 +4039,9 @@ function buildSketchSummary() {
       const firstC = allC[0], lastC = allC[allC.length - 1];
       const loc = (firstC && firstC.p1 && lastC && lastC.p2) ? ` | ${f3(firstC.p1)} -> ${f3(lastC.p2)}` : '';
       lines.push(`[${it.reasonTag} #${nMod}] ${allC.length} eleman · ${[secTxt, grpTxt].filter(Boolean).join(' · ')}${loc}`);
+    } else if (it.type === 'move_nodes') {
+      nMod++;
+      lines.push(`[DÜĞÜM TAŞIMA #${nMod}] ${it.nodeCount} düğüm taşındı: Δ=(${it.dx.toFixed(2)}, ${it.dy.toFixed(2)}, ${it.dz.toFixed(2)}) m`);
     } else if (it.type === 'del' || it.type === 'del_sketch') {
       nD++;
       lines.push(`[SİLİNEN #${nD}] ${it.p1 ? f3(it.p1) : ''} -> ${it.p2 ? f3(it.p2) : ''} (${it.count || 1} parça · ${it.sec} · ${it.role})`);
@@ -3611,7 +4078,7 @@ function copyModalText() {
 function saveScreenshot() {
   renderer.render(scene, activeCam);
   const a = document.createElement('a'); a.href = renderer.domElement.toDataURL('image/png');
-  a.download = `zone1_v20_${new Date().toISOString().slice(11,19).replace(/:/g,'')}.png`; a.click();
+  a.download = `zone1_v21_${new Date().toISOString().slice(11,19).replace(/:/g,'')}.png`; a.click();
 }
 
 // =========================================================================
@@ -3660,16 +4127,20 @@ function serializeWorkspace() {
     });
   }
 
-  // 2. Modified existing bars (profile &/or multi-group changes for SAP2000!)
+  // 2. Modified existing bars (profile, multi-group, &/or moved node endpoints for SAP2000!)
   const modified_existing_bars = [];
   modifiedExistingBars.forEach((rec, bk) => {
     const b = rec.origBar;
     const deleted = rec.mesh && rec.mesh.userData && rec.mesh.userData.deletedByUser;
     if (deleted) return;
+    const curP1 = (rec.mesh && rec.mesh.userData && rec.mesh.userData.p1) ? rec.mesh.userData.p1 : new THREE.Vector3(b[0], b[1], b[2]);
+    const curP2 = (rec.mesh && rec.mesh.userData && rec.mesh.userData.p2) ? rec.mesh.userData.p2 : new THREE.Vector3(b[3], b[4], b[5]);
     modified_existing_bars.push({
       barKey: bk,
-      p1: [r3(b[0]), r3(b[1]), r3(b[2])],
-      p2: [r3(b[3]), r3(b[4]), r3(b[5])],
+      origP1: [r3(b[0]), r3(b[1]), r3(b[2])],
+      origP2: [r3(b[3]), r3(b[4]), r3(b[5])],
+      p1: [r3(curP1.x), r3(curP1.y), r3(curP1.z)],
+      p2: [r3(curP2.x), r3(curP2.y), r3(curP2.z)],
       origSec: DATA.sec_vocab[b[10]] || '',
       newSec: rec.sec || (DATA.sec_vocab[b[10]] || ''),
       shapeCode: rec.shapeCode || 0,
@@ -4038,7 +4509,19 @@ dom.addEventListener('contextmenu', e => {
 dom.addEventListener('pointerdown', e => {
   animGoal = null; dom.setPointerCapture(e.pointerId);
   prevX = downX = e.clientX; prevY = downY = e.clientY;
-  if (e.button === 0 && (boxSelectAcik || (e.altKey && !drawAcik && !makasAcik))) {
+  const isAltMod = e.altKey || (e.getModifierState && e.getModifierState('AltGraph'));
+  if (e.button === 0 && nodeMovePickStage > 0) {
+    dragMode = 'nodemovepick';
+    return;
+  }
+  if (e.button === 0 && (isAltMod || nodeMoveMode)) {
+    if (isAltMod) e.preventDefault();
+    dragMode = 'nodesel';
+    const sb = document.getElementById('sel-box');
+    if (sb) { sb.style.left = downX + 'px'; sb.style.top = downY + 'px'; sb.style.width = '0px'; sb.style.height = '0px'; sb.style.display = 'block'; sb.className = 'node-sel'; }
+    return;
+  }
+  if (e.button === 0 && boxSelectAcik) {
     dragMode = 'boxsel';
     const sb = document.getElementById('sel-box');
     if (sb) { sb.style.left = downX + 'px'; sb.style.top = downY + 'px'; sb.style.width = '0px'; sb.style.height = '0px'; sb.style.display = 'block'; sb.className = ''; }
@@ -4055,13 +4538,13 @@ dom.addEventListener('pointerdown', e => {
 });
 
 dom.addEventListener('pointermove', e => {
-  if (dragMode === 'boxsel') {
+  if (dragMode === 'boxsel' || dragMode === 'nodesel') {
     const sb = document.getElementById('sel-box');
     if (sb) {
       const lx = Math.min(downX, e.clientX), ty = Math.min(downY, e.clientY);
       const ww = Math.abs(e.clientX - downX), hh = Math.abs(e.clientY - downY);
       sb.style.left = lx + 'px'; sb.style.top = ty + 'px'; sb.style.width = ww + 'px'; sb.style.height = hh + 'px';
-      sb.className = (e.clientX < downX) ? 'crossing' : '';
+      sb.className = (dragMode === 'nodesel') ? 'node-sel' : ((e.clientX < downX) ? 'crossing' : '');
     }
     return;
   }
@@ -4106,6 +4589,28 @@ dom.addEventListener('pointermove', e => {
       const sc = Math.max(0.50, Math.min(1.25, spherical.r * 0.018));
       previewSq.scale.set(sc, sc, 1); previewSq.visible = true;
     } else previewSq.visible = false;
+    return;
+  }
+
+  // Live hover preview for 2-Click Tekla Node Move (✥ 2-Tık Taşı)!
+  if (nodeMovePickStage > 0) {
+    const hud = document.getElementById('snap-hud');
+    const sn = findSnapPoint(e.clientX, e.clientY, e);
+    if (sn) {
+      snapSphere.position.copy(sn.point);
+      const sc = Math.max(0.24, Math.min(0.70, pxToWorld(4.2) / 0.16));
+      snapSphere.scale.set(sc, sc, sc);
+      snapSphere.material.color.set(nodeMovePickStage === 1 ? 0x10b981 : 0xf97316);
+      snapSphere.visible = true;
+      if (nodeMovePickStage === 2 && nodeMoveRefPt) {
+        const dx = sn.point.x - nodeMoveRefPt.x, dy = sn.point.y - nodeMoveRefPt.y, dz = sn.point.z - nodeMoveRefPt.z;
+        updateMovePreview(dx, dy, dz);
+        hud.textContent = `✥ Hedef: ΔX=${dx.toFixed(2)}  ΔY=${dy.toFixed(2)}  ΔZ=${dz.toFixed(2)} m`;
+      } else {
+        hud.textContent = `✥ Referans: (${sn.point.x.toFixed(2)}, ${sn.point.y.toFixed(2)}, ${sn.point.z.toFixed(2)} m)`;
+      }
+      hud.style.left = (e.clientX + 14) + 'px'; hud.style.top = (e.clientY - 12) + 'px'; hud.style.display = 'block';
+    } else { snapSphere.visible = false; hud.style.display = 'none'; }
     return;
   }
 
@@ -4167,14 +4672,19 @@ dom.addEventListener('pointermove', e => {
       } else { clearHoverGlow(); hud.style.display = 'none'; }
       return;
     }
-    const sn = findSnapPoint(e.clientX, e.clientY, e);
+    const useZLock = (drawTool === 'manual' && manualFirstPt && manualZLock);
+    const sn = useZLock
+      ? findZLockedSnapPoint(e.clientX, e.clientY, e, manualFirstPt.z)
+      : findSnapPoint(e.clientX, e.clientY, e);
     if (sn) {
       snapSphere.position.copy(sn.point);
       const sc = Math.max(0.24, Math.min(0.70, pxToWorld(4.2) / 0.16));
       snapSphere.scale.set(sc, sc, sc);
-      snapSphere.material.color.set(sn.kind === 'node' ? 0xfacc15 : (sn.kind === 'mid' ? 0x22d3ee : 0xf97316));
+      snapSphere.material.color.set(useZLock ? 0x0284c7 : (sn.kind === 'node' ? 0xfacc15 : (sn.kind === 'mid' ? 0x22d3ee : 0xf97316)));
       snapSphere.visible = true;
-      const kLbl = sn.kind === 'node' ? '● Düğüm' : (sn.kind === 'mid' ? '◐ Orta' : (sn.kind === 'surf' ? '○ Yüzey' : '◦ Serbest'));
+      const kLbl = useZLock
+        ? (sn.kind === 'zlock_plane' ? `🔒 Z=${manualFirstPt.z.toFixed(2)} m (Yatay)` : `🔒 Meridyen @ Z=${manualFirstPt.z.toFixed(2)} m`)
+        : (sn.kind === 'node' ? '● Düğüm' : (sn.kind === 'mid' ? '◐ Orta' : (sn.kind === 'surf' ? '○ Yüzey' : '◦ Serbest')));
       hud.textContent = `${kLbl} (${sn.point.x.toFixed(2)}, ${sn.point.y.toFixed(2)}, ${sn.point.z.toFixed(2)} m)${sn.sec ? ' · ' + sn.sec : ''}`;
       hud.style.left = (e.clientX + 14) + 'px'; hud.style.top = (e.clientY - 12) + 'px'; hud.style.display = 'block';
 
@@ -4212,6 +4722,40 @@ dom.addEventListener('pointerup', e => {
   const moved = Math.hypot(e.clientX - downX, e.clientY - downY);
   const wasDrag = dragMode;
   dragMode = null; dragMakas = null;
+  if (wasDrag === 'nodemovepick' && nodeMovePickStage > 0) {
+    if (moved >= 6) return;
+    const sn = findSnapPoint(e.clientX, e.clientY, e);
+    if (!sn) return;
+    if (nodeMovePickStage === 1) {
+      nodeMoveRefPt = sn.point.clone();
+      nodeMovePickStage = 2;
+      showBanner(`✥ 2-Tık Düğüm Taşı (2/2): Şimdi hedef noktaya tıklayın (${selectedNodes.length} düğüm taşınacak · Esc: İptal)`);
+    } else if (nodeMovePickStage === 2 && nodeMoveRefPt) {
+      const dx = sn.point.x - nodeMoveRefPt.x, dy = sn.point.y - nodeMoveRefPt.y, dz = sn.point.z - nodeMoveRefPt.z;
+      snapSphere.visible = false;
+      document.getElementById('snap-hud').style.display = 'none';
+      commitMoveNodes(dx, dy, dz);
+    }
+    return;
+  }
+  if (wasDrag === 'nodesel') {
+    const sb = document.getElementById('sel-box');
+    if (sb) sb.style.display = 'none';
+    if (moved >= 6) {
+      performNodeBoxSelection(downX, downY, e.clientX, e.clientY);
+      return;
+    }
+    // Tiny click in node-select mode -> toggle single snapped node!
+    const sn = findSnapPoint(e.clientX, e.clientY, e);
+    if (sn && sn.kind !== 'free') {
+      const k = nodeKey(sn.point);
+      const idx = selectedNodes.findIndex(n => n.key === k);
+      if (idx >= 0) selectedNodes.splice(idx, 1);
+      else selectedNodes.push({ key: k, pt: sn.point.clone() });
+      renderSelectedNodes();
+    }
+    return;
+  }
   if (wasDrag === 'boxsel') {
     const sb = document.getElementById('sel-box');
     if (sb) sb.style.display = 'none';
@@ -4291,7 +4835,10 @@ dom.addEventListener('pointerup', e => {
       }
       return;
     }
-    const sn = findSnapPoint(e.clientX, e.clientY, e);
+    const useZLock = (drawTool === 'manual' && manualFirstPt && manualZLock);
+    const sn = useZLock
+      ? findZLockedSnapPoint(e.clientX, e.clientY, e, manualFirstPt.z)
+      : findSnapPoint(e.clientX, e.clientY, e);
     if (!sn) return;
     if (drawTool === 'rad') {
       if (sn.kind === 'free') { showBanner('⚠ Lütfen kabuk veya makas üzerinde bir düğüme tıklayın'); return; }
@@ -4392,14 +4939,35 @@ function setTheme(name) {
 function rescaleSketchTypedBars() {
   if (typeof sketchGrp === 'undefined') return;
   sketchGrp.children.forEach(ch => {
-    if (ch.userData && ch.userData.isTypedMesh && ch.userData.p1 && ch.userData.p2) {
+    if (!ch.userData || !ch.userData.p1 || !ch.userData.p2) return;
+    if (ch.userData.isTypedMesh) {
       positionTypedBar(ch, ch.userData.p1, ch.userData.p2, ch.userData.bW || 0.2, ch.userData.hD || 0.2, 1.0);
+    } else if (ch.userData.isManualBar || ch.userData.isSketchMeridian) {
+      const r = (ch.userData.barRadius || 0.12) * (wireMode ? 0.14 : 1.0);
+      positionTube(ch, ch.userData.p1, ch.userData.p2, r);
     }
   });
 }
 function updateScale() { radMult = parseFloat(document.getElementById('rad-scale').value); document.getElementById('rad-val').textContent = radMult.toFixed(1) + '×'; for (const item of allBarMeshes) fillBarMatrices(item.mesh, item.bars, radMult); rescaleSketchTypedBars(); }
 function updateCoreOp() { const v = parseFloat(document.getElementById('core-op').value); document.getElementById('core-val').textContent = Math.round(v * 100) + '%'; MATS.core.opacity = v; }
-function toggleWire() { wireMode = document.getElementById('chk-wire').checked; for (const item of allBarMeshes) fillBarMatrices(item.mesh, item.bars, radMult); rescaleSketchTypedBars(); }
+function syncWireUI() {
+  const chk = document.getElementById('chk-wire'); if (chk) chk.checked = !!wireMode;
+  const btn = document.getElementById('btn-wire-top'); if (btn) btn.className = 'top-btn' + (wireMode ? ' active-cam' : '');
+}
+function toggleWire() {
+  wireMode = document.getElementById('chk-wire').checked;
+  syncWireUI();
+  for (const item of allBarMeshes) fillBarMatrices(item.mesh, item.bars, radMult);
+  rescaleSketchTypedBars();
+  rebuildWireNodesOverlay();
+}
+function toggleWireBtn() {
+  wireMode = !wireMode;
+  syncWireUI();
+  for (const item of allBarMeshes) fillBarMatrices(item.mesh, item.bars, radMult);
+  rescaleSketchTypedBars();
+  rebuildWireNodesOverlay();
+}
 document.getElementById('toggle-panel-btn').addEventListener('click', () => document.getElementById('sidebar').classList.toggle('collapsed'));
 
 document.getElementById('st-c1-a').textContent  = `${DATA.summary.c1_a.bars} çubuk · ${DATA.summary.c1_a.tonnage_t} t`;
@@ -4438,9 +5006,12 @@ window.addEventListener('keydown', e => {
     if (drawAcik && betweenFirstChain) { clearBetweenHighlight(); showBanner(drawBannerText()); return; }
     if (drawAcik && weaveSelected.length) { clearWeaveSelection(); showBanner(drawBannerText()); return; }
     if (drawAcik && activePoly) { finishPolyline(); return; }
+    if (nodeMovePickStage > 0) { nodeMovePickStage = 0; nodeMoveRefPt = null; clearMovePreview(); snapSphere.visible = false; document.getElementById('snap-hud').style.display = 'none'; showBanner(''); return; }
     if (makasAcik) { setMakasMode(false); return; }
     if (boxSelectAcik) { setBoxSelectMode(false); return; }
+    if (nodeMoveMode) { setNodeMoveMode(false); return; }
     if (drawAcik) { setDrawMode(false); return; }
+    if (selectedNodes.length) { clearSelectedNodes(); return; }
     if (selectedSpecs.length) { clearSelectionGlow(); return; }
     if (makaslar.length) { clearAllMakas(); return; }
   }
@@ -4466,6 +5037,8 @@ window.addEventListener('keydown', e => {
   else if (k === 'p') setProjection('persp');
   else if (k === 'o') setProjection('ortho');
   else if (k === 'b') toggleBoxSelectMode();
+  else if (k === 'n') toggleNodeMoveMode();
+  else if (k === 'w') toggleWireBtn();
   else if (k === 'm') toggleMakasMode();
   else if (k === 'd') toggleDrawMode();
   else if (k === 't' && aktifMakas) flipMakas(aktifMakas.no);
