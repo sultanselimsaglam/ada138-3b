@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-<title>Zone 1 v15 — Parametrik Kabuk Stüdyosu (🔪 Mesnetten · 2 Nokta · ↕ Z Doğrultusu · 🕸 Çapraz Ör)</title>
+<title>Zone 1 v16 — Parametrik Kabuk Stüdyosu (✂ Taralı Kesit · 🔪 Mesnetten / 2 Nokta / ↕ Z &amp; Çubuk+Z · 🕸 Çapraz Ör)</title>
 <style>
   :root {
     --panel: rgba(255, 255, 255, 0.93);
@@ -201,7 +201,7 @@
 </style>
 </head>
 <body>
-<div id="loading"><div class="spin"></div><div style="font-size:13px;">Zone 1 v15 — Z Doğrultusu Meridyen &amp; Seçili Meridyenler Arası Çapraz Örgü Yükleniyor...</div></div>
+<div id="loading"><div class="spin"></div><div style="font-size:13px;">Zone 1 v16 — İnce Taralı Kesitler &amp; Çubuk+Z Doğrultulu Meridyen Yükleniyor...</div></div>
 <div id="canvas-wrap"></div>
 
 <button id="toggle-panel-btn" title="Paneli Aç / Kapat">☰ Panel</button>
@@ -232,10 +232,12 @@
   <button class="d-btn param-on" id="dt-rad" onclick="setDrawTool('rad')" title="1. Seçenek — 1 Tık: Mesnet merkezinden ve seçtiğiniz düğümden geçen pürüzsüz düşey bıçak kesiği meridyeni">🔪 Mesnetten</button>
   <button class="d-btn" id="dt-mer" onclick="setDrawTool('mer')" title="2. Seçenek — 2 Nokta: İki noktadan geçen tek düşey bıçak düzleminde pürüzsüz meridyen">🔪 2 Nokta</button>
   <button class="d-btn" id="dt-zdir" onclick="setDrawTool('zdir')" title="3. Seçenek — Z Doğrultusunda Meridyen: Kabuğa dik en dik Z inişi (veya X-Z / Y-Z düşey kesiti; Q/E ile açı ince ayarı)">↕ Z Doğrultusu</button>
-  <span class="n-step" id="zdir-sub" style="display:none;" title="Z Doğrultusu Alt Modu (Q/E ile ±5° ince açı ayarı)">
+  <span class="n-step" id="zdir-sub" style="display:none;" title="Z Doğrultusu Alt Modu (Q/E: ±5° · R: 90° dik çevir)">
     <button id="zs-auto" style="width:auto;padding:0 5px;font-size:10.5px;background:rgba(2,132,199,0.2);color:var(--accent);" onclick="setZDirMode('auto')">Dik Z</button>
+    <button id="zs-bar"  style="width:auto;padding:0 5px;font-size:10.5px;" onclick="setZDirMode('bar')" title="Planda seçtiğiniz bir çubuğun (makas/kiriş) doğrultusu + Z ekseni düzleminde meridyen">📏 Çubuk+Z</button>
     <button id="zs-xz"   style="width:auto;padding:0 5px;font-size:10.5px;" onclick="setZDirMode('xz')">X-Z</button>
     <button id="zs-yz"   style="width:auto;padding:0 5px;font-size:10.5px;" onclick="setZDirMode('yz')">Y-Z</button>
+    <button id="zs-repick" style="display:none;width:auto;padding:0 5px;font-size:10.5px;color:#ea580c;" onclick="repickZBar()" title="Yeni referans çubuk seç">↻</button>
   </span>
   <button class="d-btn" id="dt-between" onclick="setDrawTool('between')" title="2 meridyen seç: arasını temizleyip N adet eşit radyal meridyen yerleştirir">⊞ Araya N</button>
   <span class="n-step" title="İki meridyen arasına eklenecek meridyen sayısı (N)">
@@ -339,7 +341,7 @@
 
     <!-- TAB 3: KAMERA, İSTATİSTİK & TEMA -->
     <div class="sb-pane" id="pane-cam">
-      <div class="sec-title"><span>Zone 1 Özeti — v15</span><span style="color:#059669">13 PETAL</span></div>
+      <div class="sec-title"><span>Zone 1 Özeti — v16</span><span style="color:#059669">13 PETAL</span></div>
       <div class="stat-grid">
         <div class="stat-card"><div class="stat-lbl">Dış &amp; Yan Petaller</div><div class="stat-val" id="st-c1-a">—</div><div class="stat-sub" id="st-c1-t9">—</div></div>
         <div class="stat-card"><div class="stat-lbl">Tüm 13 Petal Kabuk</div><div class="stat-val" id="st-all-a">—</div><div class="stat-sub" id="st-all-t9">—</div></div>
@@ -898,13 +900,13 @@ function makasPosLabel(mk) {
   return `Eğik (${deg}°) · ${mk.v.toFixed(1)} m`;
 }
 
-// Build REAL 3D thick glowing ribbon quads in the cutting plane (bypasses Windows WebGL 1px line limit!)
-function buildThickRibbonMesh(segs, planeNormal, halfWidth, colorHex, renderOrd) {
+// Build crisp 3D ribbon quads flush in cutting plane (with depthTest=true so ZERO floating overlap!)
+function buildThickRibbonMesh(segs, planeNormal, halfWidth, colorHex, renderOrd, useDepthTest = true) {
   if (!segs.length) return null;
-  const pos = new Float32Array(segs.length * 18); // 2 tris = 6 verts * 3 floats per segment
+  const pos = new Float32Array(segs.length * 18);
   let ptr = 0;
   const dV = new THREE.Vector3(), perp = new THREE.Vector3();
-  const ofs = planeNormal.clone().multiplyScalar(0.015);
+  const ofs = planeNormal.clone().multiplyScalar(0.010);
   for (let i = 0; i < segs.length; i++) {
     const a = segs[i][0], b = segs[i][1];
     dV.subVectors(b, a);
@@ -913,25 +915,49 @@ function buildThickRibbonMesh(segs, planeNormal, halfWidth, colorHex, renderOrd)
     const ax = a.x+ofs.x, ay = a.y+ofs.y, az = a.z+ofs.z;
     const bx = b.x+ofs.x, by = b.y+ofs.y, bz = b.z+ofs.z;
     const px = perp.x, py = perp.y, pz = perp.z;
-    // tri 1: (a-p, b-p, b+p)
     pos[ptr++]=ax-px; pos[ptr++]=ay-py; pos[ptr++]=az-pz;
     pos[ptr++]=bx-px; pos[ptr++]=by-py; pos[ptr++]=bz-pz;
     pos[ptr++]=bx+px; pos[ptr++]=by+py; pos[ptr++]=bz+pz;
-    // tri 2: (a-p, b+p, a+p)
     pos[ptr++]=ax-px; pos[ptr++]=ay-py; pos[ptr++]=az-pz;
     pos[ptr++]=bx+px; pos[ptr++]=by+py; pos[ptr++]=bz+pz;
     pos[ptr++]=ax+px; pos[ptr++]=ay+py; pos[ptr++]=az+pz;
   }
   const geo = new THREE.BufferGeometry();
   geo.setAttribute('position', new THREE.BufferAttribute(pos.subarray(0, ptr), 3));
-  const m = new THREE.Mesh(geo, new THREE.MeshBasicMaterial({ color: colorHex, side: THREE.DoubleSide, depthTest: false, transparent: true, opacity: 0.96 }));
+  const m = new THREE.Mesh(geo, new THREE.MeshBasicMaterial({ color: colorHex, side: THREE.DoubleSide, depthTest: useDepthTest, transparent: true, opacity: 0.96 }));
   m.renderOrder = renderOrd;
   return m;
 }
 
-const geoCutDisc = new THREE.CircleGeometry(1.0, 14);
-const matCutSteel = new THREE.MeshBasicMaterial({ color: 0x00f5ff, side: THREE.DoubleSide, depthTest: false, transparent: true, opacity: 0.96 });
-const matCutSteelCore = new THREE.MeshBasicMaterial({ color: 0xffffff, side: THREE.DoubleSide, depthTest: false });
+// Crisp 1:1 CAD Hatched Steel Section Cap Texture (thin bright ring + clean 45° diagonal interior hatch!)
+function makeSteelCapTexture() {
+  const c = document.createElement('canvas'); c.width = c.height = 256;
+  const g = c.getContext('2d');
+  g.clearRect(0, 0, 256, 256);
+  g.save();
+  g.beginPath(); g.arc(128, 128, 118, 0, Math.PI * 2); g.clip();
+  // Clean bright light interior fill so 45° hatch pops sharply!
+  g.fillStyle = '#f8fafc';
+  g.fillRect(0, 0, 256, 256);
+  // Crisp 45° steel hatch lines inside the cut profile
+  g.strokeStyle = '#0284c7';
+  g.lineWidth = 7;
+  for (let o = -256; o <= 512; o += 24) {
+    g.beginPath(); g.moveTo(o, 0); g.lineTo(o + 256, 256); g.stroke();
+  }
+  g.restore();
+  // Thin, crisp bright outer rim (does NOT swallow the hatch!)
+  g.strokeStyle = '#00e5ff';
+  g.lineWidth = 14;
+  g.beginPath(); g.arc(128, 128, 114, 0, Math.PI * 2); g.stroke();
+  g.strokeStyle = '#0f172a';
+  g.lineWidth = 4;
+  g.beginPath(); g.arc(128, 128, 121, 0, Math.PI * 2); g.stroke();
+  return new THREE.CanvasTexture(c);
+}
+
+const geoCutDisc = new THREE.CircleGeometry(1.0, 20);
+const matCutSteelCap = new THREE.MeshBasicMaterial({ map: makeSteelCapTexture(), side: THREE.DoubleSide, transparent: true, depthTest: true });
 
 function updateCutOverlays() {
   while (cutOverlayGrp.children.length) {
@@ -958,7 +984,7 @@ function updateCutOverlays() {
     const pl = mk.pl;
     const nrm = pl.normal;
 
-    // 1. THICK BRIGHT RC CORE WALL CUT RIBBONS (Bright luminous orange-yellow!)
+    // 1. CRISP THIN BRIGHT RC CORE WALL CUT LINES (6.4 cm sharp contour, NOT a thick blob!)
     if (coreGrp.visible) {
       const T = DATA.core_tris;
       const segs = [];
@@ -975,12 +1001,12 @@ function updateCutOverlays() {
           if (cl) segs.push(cl);
         }
       }
-      const rib = buildThickRibbonMesh(segs, nrm, 0.11, 0xff5500, 86);
+      const rib = buildThickRibbonMesh(segs, nrm, 0.032, 0xff4500, 86, true);
       if (rib) cutOverlayGrp.add(rib);
     }
 
-    // 2. BRIGHT GLOWING SLICED STEEL CROSS-SECTION DISCS (Cyan glow + bright white core!)
-    const cutPts = []; // { p, r }
+    // 2. TRUE 1:1 HATCHED STEEL CROSS-SECTION CAPS (Exact profile diameter + 45° hatched interior!)
+    const cutPts = [];
     [grpShared, grpT9, grpRev].forEach(g => {
       if (!g.visible) return;
       g.children.forEach(c => {
@@ -994,63 +1020,64 @@ function updateCutOverlays() {
             const u = Math.abs(den) > 1e-5 ? (d1 / den) : 0.5;
             const pCut = _v1.clone().lerp(_v2, u);
             if (!ptVisibleOthers(pCut, pl)) continue;
-            const r = Math.max(0.15, Math.max(b[6], b[7]) * 0.78);
+            // Exact 1:1 profile radius (half of max(b,h)) scaled by radMult!
+            const r = Math.max(0.055, Math.max(b[6], b[7]) * 0.52 * (wireMode ? 0.35 : radMult));
             cutPts.push({ p: pCut, r });
           }
         }
       });
     });
     if (cutPts.length) {
-      const imOuter = new THREE.InstancedMesh(geoCutDisc, matCutSteel, cutPts.length);
-      const imInner = new THREE.InstancedMesh(geoCutDisc, matCutSteelCore, cutPts.length);
-      imOuter.renderOrder = 88; imInner.renderOrder = 89;
+      const imCap = new THREE.InstancedMesh(geoCutDisc, matCutSteelCap, cutPts.length);
+      imCap.renderOrder = 88;
       const qAlign = new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(0,0,1), nrm);
-      const ofs = nrm.clone().multiplyScalar(0.025);
+      const ofs = nrm.clone().multiplyScalar(0.012);
       for (let i = 0; i < cutPts.length; i++) {
         const cp = cutPts[i];
-        _m4.compose(cp.p.clone().add(ofs), qAlign, _sc.set(cp.r * 1.35, cp.r * 1.35, 1));
-        imOuter.setMatrixAt(i, _m4);
-        _m4.compose(cp.p.clone().add(ofs), qAlign, _sc.set(cp.r * 0.65, cp.r * 0.65, 1));
-        imInner.setMatrixAt(i, _m4);
+        _m4.compose(cp.p.clone().add(ofs), qAlign, _sc.set(cp.r, cp.r, 1));
+        imCap.setMatrixAt(i, _m4);
       }
-      imOuter.instanceMatrix.needsUpdate = true;
-      imInner.instanceMatrix.needsUpdate = true;
-      cutOverlayGrp.add(imOuter, imInner);
+      imCap.instanceMatrix.needsUpdate = true;
+      cutOverlayGrp.add(imCap);
     }
 
-    // 3. BRIGHT LUMINOUS GOLD SHELL CLADDING SECTION CURVE (from hole-free shell cloud!)
-    const shellCutPts = [];
+    // 3. CRISP THIN CONTINUOUS GOLD SHELL CLADDING SECTION CURVE (NO yellow polka-dot coins!)
+    const shellSegs = [];
     for (let l = 0; l < 6; l++) {
       const arr = SHELL_LAYERS[l];
+      const lPts = [];
       for (let i = 0; i < arr.length; i += 3) {
         const x = arr[i], y = arr[i+1], z = arr[i+2];
-        // Check +Y wing
         if (wingFilter !== 'neg') {
           _v1.set(x, y, z);
-          if (Math.abs(pl.distanceToPoint(_v1)) <= 0.28 && ptVisibleOthers(_v1, pl)) {
-            const p = new THREE.Vector3(); pl.projectPoint(_v1, p); shellCutPts.push(p);
+          if (Math.abs(pl.distanceToPoint(_v1)) <= 0.26 && ptVisibleOthers(_v1, pl)) {
+            const p = new THREE.Vector3(); pl.projectPoint(_v1, p); lPts.push(p);
           }
         }
-        // Check -Y wing
         if (wingFilter !== 'pos' && y > 0.25) {
           _v1.set(x, -y, z);
-          if (Math.abs(pl.distanceToPoint(_v1)) <= 0.28 && ptVisibleOthers(_v1, pl)) {
-            const p = new THREE.Vector3(); pl.projectPoint(_v1, p); shellCutPts.push(p);
+          if (Math.abs(pl.distanceToPoint(_v1)) <= 0.26 && ptVisibleOthers(_v1, pl)) {
+            const p = new THREE.Vector3(); pl.projectPoint(_v1, p); lPts.push(p);
           }
         }
       }
-    }
-    if (shellCutPts.length) {
-      const imSh = new THREE.InstancedMesh(geoCutDisc, new THREE.MeshBasicMaterial({ color: 0xfacc15, side: THREE.DoubleSide, depthTest: false, transparent: true, opacity: 0.92 }), shellCutPts.length);
-      imSh.renderOrder = 87;
-      const qAlign = new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(0,0,1), nrm);
-      const ofs = nrm.clone().multiplyScalar(0.02);
-      for (let i = 0; i < shellCutPts.length; i++) {
-        _m4.compose(shellCutPts[i].clone().add(ofs), qAlign, _sc.set(0.16, 0.16, 1));
-        imSh.setMatrixAt(i, _m4);
+      // Connect each point to its 2 nearest neighbors within 0.85 m -> silky continuous hairline curve!
+      for (let i = 0; i < lPts.length; i++) {
+        const pi = lPts[i];
+        let b1 = -1, d1 = 0.85*0.85, b2 = -1, d2 = 0.85*0.85;
+        for (let j = i + 1; j < lPts.length; j++) {
+          const pj = lPts[j];
+          const ds = (pi.x-pj.x)*(pi.x-pj.x) + (pi.y-pj.y)*(pi.y-pj.y) + (pi.z-pj.z)*(pi.z-pj.z);
+          if (ds < d1) { d2 = d1; b2 = b1; d1 = ds; b1 = j; }
+          else if (ds < d2) { d2 = ds; b2 = j; }
+        }
+        if (b1 >= 0) shellSegs.push([pi, lPts[b1]]);
+        if (b2 >= 0) shellSegs.push([pi, lPts[b2]]);
       }
-      imSh.instanceMatrix.needsUpdate = true;
-      cutOverlayGrp.add(imSh);
+    }
+    if (shellSegs.length) {
+      const shRib = buildThickRibbonMesh(shellSegs, nrm, 0.022, 0xf59e0b, 85, true);
+      if (shRib) cutOverlayGrp.add(shRib);
     }
   }
 }
@@ -1110,7 +1137,7 @@ function updateMakasVisuals(rebuildList = true) {
     while (cutBorderGrp.children.length) { const c = cutBorderGrp.children.pop(); if (c.geometry) c.geometry.dispose(); }
     const P = (pu, pw) => ctr.clone().addScaledVector(u, pu).addScaledVector(w, pw);
     const K = [P(-half,-half), P(half,-half), P(half,half), P(-half,half)];
-    const bRib = buildThickRibbonMesh([[K[0],K[1]],[K[1],K[2]],[K[2],K[3]],[K[3],K[0]]], mk.pl.normal, 0.08, 0xf97316, 84);
+    const bRib = buildThickRibbonMesh([[K[0],K[1]],[K[1],K[2]],[K[2],K[3]],[K[3],K[0]]], mk.pl.normal, 0.025, 0xf97316, 84, true);
     if (bRib) cutBorderGrp.add(bRib);
   }
   if (rebuildList) renderMakasList();
@@ -1169,8 +1196,10 @@ let drawAcik = false;
 let drawTool = 'rad'; // 'rad' | 'mer' | 'zdir' | 'between' | 'weave' | 'del' | 'line' | 'note'
 let snapEnabled = true, autoReweave = true, delWholeChain = true;
 let betweenN = 3;
-let zDirMode = 'auto'; // 'auto' (Kabuga Dik / En Dik Z) | 'xz' (Y sabit) | 'yz' (X sabit)
-let zDirOffsetDeg = 0; // Q/E fine rotation nudge in degrees
+let zDirMode = 'auto'; // 'auto' (Dik Z) | 'bar' (Cubuk+Z) | 'xz' | 'yz'
+let zDirOffsetDeg = 0;
+let zBarDir = null; // { vx, vy, deg, sec, p1, p2 } in world XY
+let zBarHighlight = null;
 let weaveSelected = []; // [{ id, pts, bars, pTop, pBot, hlObjs }]
 
 // Exact vertical mesnet centers on Y >= 0 for ALL petals (mirrored cleanly for Y < 0!)
@@ -1496,7 +1525,11 @@ function solveZDirectionKnifeAtPoint(pt) {
   const arr = SHELL_LAYERS[lid];
   let vx = 1, vy = 0;
 
-  if (zDirMode === 'xz') {
+  if (zDirMode === 'bar') {
+    if (!zBarDir) return null;
+    // Transform world-XY bar direction into positive-Y wing space (vx, vy * ySign)
+    vx = zBarDir.vx; vy = zBarDir.vy * ySign;
+  } else if (zDirMode === 'xz') {
     vx = 1; vy = 0;
   } else if (zDirMode === 'yz') {
     vx = 0; vy = 1;
@@ -2052,23 +2085,42 @@ function findSnapPoint(clientX, clientY, e) {
 }
 
 // --- DRAW CONTROLS ---
+function clearZBarHighlight() {
+  if (zBarHighlight) { sketchGrp.remove(zBarHighlight); zBarHighlight = null; }
+  zBarDir = null;
+  const rp = document.getElementById('zs-repick'); if (rp) rp.style.display = 'none';
+}
+function repickZBar() {
+  clearZBarHighlight(); merPreviewGrp.visible = false;
+  if (drawAcik && drawTool === 'zdir') showBanner(drawBannerText());
+}
 function setZDirMode(m) {
   zDirMode = m; zDirOffsetDeg = 0;
-  ['auto','xz','yz'].forEach(k => {
+  if (m !== 'bar') clearZBarHighlight();
+  ['auto','bar','xz','yz'].forEach(k => {
     const el = document.getElementById('zs-' + k);
     if (!el) return;
     el.style.background = (k === m) ? 'rgba(2,132,199,0.20)' : '';
     el.style.color = (k === m) ? 'var(--accent)' : '';
   });
+  const rp = document.getElementById('zs-repick');
+  if (rp) rp.style.display = (m === 'bar' && zBarDir) ? 'inline-block' : 'none';
+  merPreviewGrp.visible = false;
   if (drawAcik && drawTool === 'zdir') showBanner(drawBannerText());
 }
 
 function drawBannerText() {
   if (drawTool === 'rad') return '🔪 Mesnetten Meridyen (1 Tık): Mesnet merkezinden geçen düşey bıçak kesiği — tıklayınca pürüzsüz meridyen oluşur';
   if (drawTool === 'zdir') {
-    const ml = zDirMode === 'auto' ? 'Kabuğa Dik Z' : (zDirMode === 'xz' ? 'X-Z (Y Sabit)' : 'Y-Z (X Sabit)');
+    if (zDirMode === 'bar' && !zBarDir) {
+      return '📏 Çubuk+Z (1/2): Plan doğrultusunu almak istediğiniz çubuğa (makas, kiriş, kemer) tıklayın!';
+    }
     const rot = Math.abs(zDirOffsetDeg) > 0.1 ? ` (${zDirOffsetDeg > 0 ? '+' : ''}${zDirOffsetDeg}°)` : '';
-    return `↕ Z Doğrultusunda Meridyen [${ml}${rot}]: Kabuk üzerinde gezdirip tek tıkla yerleştirin · Q/E: ±5° açı ince ayarı`;
+    if (zDirMode === 'bar' && zBarDir) {
+      return `📏 Çubuk+Z [${zBarDir.deg.toFixed(1)}° · ${zBarDir.sec}${rot}]: Şimdi kabukta geçeceği noktayı tıklayın · R: 90° dik · Q/E: ±5° · ↻: Yeni çubuk`;
+    }
+    const ml = zDirMode === 'auto' ? 'Kabuğa Dik Z' : (zDirMode === 'xz' ? 'X-Z (Y Sabit)' : 'Y-Z (X Sabit)');
+    return `↕ Z Doğrultusunda Meridyen [${ml}${rot}]: Kabuk üzerinde gezdirip tek tıkla yerleştirin · Q/E: ±5° · R: 90°`;
   }
   if (drawTool === 'mer') {
     return merFirstPt
@@ -2093,7 +2145,7 @@ function drawBannerText() {
 function setDrawMode(on) {
   drawAcik = on;
   if (on && makasAcik) setMakasMode(false);
-  if (!on) { finishPolyline(); cancelMerFirst(); clearBetweenHighlight(); clearWeaveSelection(); snapSphere.visible = false; rubberTube.visible = false; merPreviewGrp.visible = false; document.getElementById('snap-hud').style.display = 'none'; }
+  if (!on) { finishPolyline(); cancelMerFirst(); clearBetweenHighlight(); clearWeaveSelection(); clearZBarHighlight(); snapSphere.visible = false; rubberTube.visible = false; merPreviewGrp.visible = false; document.getElementById('snap-hud').style.display = 'none'; }
   document.getElementById('btn-draw').className = 'top-btn' + (on ? ' active-draw' : '');
   document.getElementById('draw-bar').className = on ? 'open' : '';
   dom.style.cursor = on ? 'crosshair' : (makasAcik ? 'crosshair' : 'default');
@@ -2106,6 +2158,7 @@ function setDrawTool(t) {
   if (drawTool === 'mer' && t !== 'mer') cancelMerFirst();
   if (drawTool === 'between' && t !== 'between') clearBetweenHighlight();
   if (drawTool === 'weave' && t !== 'weave') clearWeaveSelection();
+  if (drawTool === 'zdir' && t !== 'zdir') clearZBarHighlight();
   merPreviewGrp.visible = false;
   drawTool = t;
   document.getElementById('dt-rad').className     = 'd-btn' + (t === 'rad'     ? ' param-on' : '');
@@ -2362,7 +2415,7 @@ dom.addEventListener('pointermove', e => {
   // Hover snap + live preview for ✏ 3B Çiz
   if (drawAcik) {
     const hud = document.getElementById('snap-hud');
-    if (drawTool === 'del' || drawTool === 'between' || drawTool === 'weave') {
+    if (drawTool === 'del' || drawTool === 'between' || drawTool === 'weave' || (drawTool === 'zdir' && zDirMode === 'bar' && !zBarDir)) {
       snapSphere.visible = false; rubberTube.visible = false; merPreviewGrp.visible = false;
       const hits = raycastVisible(e, true);
       if (hits.length) {
@@ -2371,7 +2424,8 @@ dom.addEventListener('pointermove', e => {
         const lk = obj.userData ? obj.userData.layerKey : '';
         const sec = (!isSk && hits[0].instanceId !== undefined && obj.userData.bars) ? (DATA.sec_vocab[obj.userData.bars[hits[0].instanceId][10]] || '') : 'Yeni Meridyen';
         let msg = '';
-        if (drawTool === 'del') msg = isSk ? '✕ Yeni Meridyeni Sil' : `${(delWholeChain && lk === 'mer') ? '✕ Tüm Meridyeni Sil' : '✕ Çubuğu Sil'}: ${sec}`;
+        if (drawTool === 'zdir') msg = `📏 Plan Doğrultusunu Al: ${sec}`;
+        else if (drawTool === 'del') msg = isSk ? '✕ Yeni Meridyeni Sil' : `${(delWholeChain && lk === 'mer') ? '✕ Tüm Meridyeni Sil' : '✕ Çubuğu Sil'}: ${sec}`;
         else if (drawTool === 'between') msg = (isSk || lk === 'mer') ? `⊞ Sınır Meridyeni Seç (${betweenFirstChain ? '2/2' : '1/2'})` : '⚠ Bir kabuk meridyenine tıklayın';
         else msg = (isSk || lk === 'mer') ? `🕸 Çaprazlama İçin Meridyen Seç (${weaveSelected.length} seçili)` : '⚠ Bir kabuk meridyenine tıklayın';
         hud.textContent = msg;
@@ -2459,10 +2513,25 @@ dom.addEventListener('pointerup', e => {
       const sl = solveRadialKnifeAtPoint(sn.point);
       commitKnifeMeridian(sl, 'MESNETTEN DÜŞEY MERİDYEN', [sn.point.clone()]);
     } else if (drawTool === 'zdir') {
+      if (zDirMode === 'bar' && !zBarDir) {
+        const hits = raycastVisible(e, true);
+        if (!hits.length || hits[0].instanceId === undefined) { showBanner('⚠ Lütfen doğrultusunu alacağınız bir çelik çubuğa (makas/kiriş) tıklayın'); return; }
+        const b = hits[0].object.userData.bars[hits[0].instanceId];
+        const dx = b[3] - b[0], dy = b[4] - b[1], Lxy = Math.hypot(dx, dy);
+        if (Lxy < 0.08) { showBanner('⚠ Düşey çubuğun plan doğrultusu yok; yatay veya eğimli bir makas/kiriş seçin'); return; }
+        const p1 = new THREE.Vector3(b[0], b[1], b[2]), p2 = new THREE.Vector3(b[3], b[4], b[5]);
+        const deg = (Math.atan2(dy, dx) * 180 / Math.PI + 360) % 360;
+        zBarDir = { vx: dx / Lxy, vy: dy / Lxy, deg, sec: DATA.sec_vocab[b[10]] || '', p1, p2 };
+        zBarHighlight = makeTubeBetween(p1, p2, 0.22, '#00f5ff');
+        sketchGrp.add(zBarHighlight);
+        const rp = document.getElementById('zs-repick'); if (rp) rp.style.display = 'inline-block';
+        showBanner(drawBannerText());
+        return;
+      }
       if (sn.kind === 'free') { showBanner('⚠ Lütfen kabuk veya makas üzerinde bir düğüme tıklayın'); return; }
       merPreviewGrp.visible = false;
       const sl = solveZDirectionKnifeAtPoint(sn.point);
-      const ml = zDirMode === 'auto' ? 'Z-DİK' : (zDirMode === 'xz' ? 'X-Z' : 'Y-Z');
+      const ml = zDirMode === 'bar' ? `ÇUBUK+Z ${zBarDir.deg.toFixed(1)}°` : (zDirMode === 'auto' ? 'Z-DİK' : (zDirMode === 'xz' ? 'X-Z' : 'Y-Z'));
       commitKnifeMeridian(sl, `Z DOĞRULTUSU MERİDYEN (${ml})`, [sn.point.clone()]);
     } else if (drawTool === 'mer') {
       if (!merFirstPt) {
@@ -2569,8 +2638,10 @@ window.addEventListener('keydown', e => {
   }
   if ((k === 'enter' || k === ' ') && drawAcik && drawTool === 'weave' && weaveSelected.length >= 2) { e.preventDefault(); commitWeaveSelected(); return; }
   if ((k === 'enter' || k === ' ') && drawAcik && activePoly) { e.preventDefault(); finishPolyline(); return; }
-  if (drawAcik && drawTool === 'zdir' && (k === 'q' || k === 'e')) {
-    zDirOffsetDeg += (k === 'q' ? -5 : 5);
+  if (drawAcik && drawTool === 'zdir' && (k === 'q' || k === 'e' || k === 'r')) {
+    zDirOffsetDeg += (k === 'r' ? 90 : (k === 'q' ? -5 : 5));
+    if (zDirOffsetDeg >= 180) zDirOffsetDeg -= 180;
+    if (zDirOffsetDeg <= -180) zDirOffsetDeg += 180;
     showBanner(drawBannerText()); return;
   }
   if (k === '1') switchMode('t9');
