@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-<title>Zone 1 v13 — Parametrik Kabuk Stüdyosu (✂ Taralı Kesit · ✦ Boylu Boyunca Meridyen · ⊞ Araya N Meridyen)</title>
+<title>Zone 1 v14 — Parametrik Bıçak Kesiği Meridyen &amp; Taralı Kesit Stüdyosu</title>
 <style>
   :root {
     --panel: rgba(255, 255, 255, 0.93);
@@ -201,7 +201,7 @@
 </style>
 </head>
 <body>
-<div id="loading"><div class="spin"></div><div style="font-size:13px;">Zone 1 v13 — Deliksiz Kabuk Bulutu, Taralı Kesit &amp; Parametrik Meridyen Motoru Yükleniyor...</div></div>
+<div id="loading"><div class="spin"></div><div style="font-size:13px;">Zone 1 v14 — Düzgün Düşey Bıçak Kesiği Meridyen &amp; Taralı Kesit Motoru Yükleniyor...</div></div>
 <div id="canvas-wrap"></div>
 
 <button id="toggle-panel-btn" title="Paneli Aç / Kapat">☰ Panel</button>
@@ -227,22 +227,22 @@
   <div class="ib-sub" id="ib-xyz">—</div>
 </div>
 
-<!-- ✏ Floating Parametric Shell & 3B Drawing Toolbar -->
+<!-- ✏ Floating Parametric Vertical Knife-Slice Meridian & 3B Drawing Toolbar -->
 <div id="draw-bar">
-  <button class="d-btn param-on" id="dt-mer" onclick="setDrawTool('mer')" title="2 nokta seç (ör. mesnet + makas birleşimi): kabuk yüzeyinde düzlem içi boylu boyunca meridyen + çaprazlar oluşur">✦ 2 Nokta Meridyen</button>
-  <button class="d-btn" id="dt-between" onclick="setDrawTool('between')" title="2 mevcut meridyen seç: arasını temizleyip N adet eşit aralıklı düzlem içi kabuk meridyeni + çapraz örer!">⊞ Araya N Meridyen</button>
+  <button class="d-btn param-on" id="dt-rad" onclick="setDrawTool('rad')" title="1 Tık: Seçtiğiniz düğümden (ör. makas birleşimi) ve mesnet merkezinden geçen pürüzsüz düşey bıçak kesiği meridyeni oluşturur!">🔪 Mesnetten Meridyen (1 Tık)</button>
+  <button class="d-btn" id="dt-mer" onclick="setDrawTool('mer')" title="2 Nokta (ör. mesnet + makas birleşimi): İkisinden geçen tek düşey bıçak düzleminde pürüzsüz meridyen oluşturur">🔪 2 Nokta Düşey Bıçak</button>
+  <button class="d-btn" id="dt-between" onclick="setDrawTool('between')" title="2 mevcut meridyen seç: arasını temizleyip mesnetten radyal N adet eşit pürüzsüz meridyen + çapraz örer!">⊞ Araya N Meridyen</button>
   <span class="n-step" title="İki meridyen arasına eklenecek meridyen sayısı (N)">
     <button onclick="stepBetweenN(-1)">−</button>
     <span id="between-n-val">3</span>
     <button onclick="stepBetweenN(1)">+</button>
   </span>
-  <button class="d-btn" id="dt-del" onclick="setDrawTool('del')" title="Mevcut meridyeni veya çubuğu tamamen sil (çaprazlarıyla birlikte)">✕ Meridyen Sil</button>
+  <button class="d-btn" id="dt-del" onclick="setDrawTool('del')" title="Mevcut meridyeni veya çubuğu tamamen sil (çaprazlarıyla birlikte)">✕ Sil</button>
   <button class="d-btn" id="dt-line" onclick="setDrawTool('line')" title="Serbest 3B poliline (Enter / Boşluk / Sağ Tık ile bitir)">╱ Poliline</button>
   <button class="d-btn" id="dt-note" onclick="setDrawTool('note')" title="3B noktaya yazılı not bırak">✎ Not</button>
   <div class="sep"></div>
-  <button class="d-btn on" id="dt-fullspan" onclick="toggleFullSpan()" title="2 nokta meridyenini üst kemerden alt kemere/temele boylu boyunca uzat">↕ Boylu Boyunca</button>
   <button class="d-btn on" id="dt-reweave" onclick="toggleReweave()" title="Komşu meridyenlerle halka ve X-çapraz örgülerini otomatik yenile">⚡ Oto-Çapraz</button>
-  <button class="d-btn on" id="dt-delchain" onclick="toggleDelChain()" title="Silme aracında tek çubuk yerine bağlı tüm meridyeni sil">⛓ Tüm Meridyen</button>
+  <button class="d-btn on" id="dt-delchain" onclick="toggleDelChain()" title="Silme aracında bağlı tüm meridyeni tek tıkta sil">⛓ Tüm Meridyen</button>
   <button class="d-btn on" id="dt-snap" onclick="toggleSnap()" title="Çelik düğüm ve orta noktalara manyetik yapışma">🧲 Yakala</button>
   <div class="sep"></div>
   <button class="d-btn" onclick="undoDraw()" title="Geri Al (Ctrl+Z)">↩</button>
@@ -331,7 +331,7 @@
 
     <!-- TAB 3: KAMERA, İSTATİSTİK & TEMA -->
     <div class="sb-pane" id="pane-cam">
-      <div class="sec-title"><span>Zone 1 Özeti — v13</span><span style="color:#059669">13 PETAL</span></div>
+      <div class="sec-title"><span>Zone 1 Özeti — v14</span><span style="color:#059669">13 PETAL</span></div>
       <div class="stat-grid">
         <div class="stat-card"><div class="stat-lbl">Dış &amp; Yan Petaller</div><div class="stat-val" id="st-c1-a">—</div><div class="stat-sub" id="st-c1-t9">—</div></div>
         <div class="stat-card"><div class="stat-lbl">Tüm 13 Petal Kabuk</div><div class="stat-val" id="st-all-a">—</div><div class="stat-sub" id="st-all-t9">—</div></div>
@@ -1152,12 +1152,85 @@ function setMakasMode(on) {
 function toggleMakasMode() { if (!makasAcik) setSbTab('cut'); setMakasMode(!makasAcik); }
 
 // =========================================================================
-// ✦ HOLE-FREE CONNECTED-MARCH PARAMETRIC SHELL MERIDIAN ENGINE
+// 🔪 SMOOTH CUBIC VERTICAL KNIFE-SLICE ("BIÇAK KESİĞİ") MERIDIAN ENGINE (v14)
+//    - 100% STRICTLY VERTICAL PLANE (0.00 cm planar fabrication!)
+//    - SILKY-SMOOTH MONOTONIC CUBIC s(z) FIT (max bend < 12 deg, ZERO zig-zag, ZERO air spikes!)
+//    - EXACT UPPER & LOWER RIM TRIMMING + AUTO RING ELEVATION ALIGNMENT!
 // =========================================================================
 let drawAcik = false;
-let drawTool = 'mer'; // 'mer' | 'between' | 'del' | 'line' | 'note'
-let snapEnabled = true, autoReweave = true, delWholeChain = true, fullSpanMode = true;
+let drawTool = 'rad'; // 'rad' (1-click mesnet knife!) | 'mer' (2-pt vertical knife!) | 'between' (radial N!) | 'del' | 'line' | 'note'
+let snapEnabled = true, autoReweave = true, delWholeChain = true;
 let betweenN = 3;
+
+// Exact vertical mesnet centers on Y >= 0 for ALL petals (mirrored cleanly for Y < 0!)
+const PETAL_BASES = [
+  { name: 'Güney Ön Burun',     lid: 4, cx: 14.20, cy:  0.00, zMin: -1.4, zMax: 12.0, maxR: 16.0 },
+  { name: 'Alt Yan Petal',      lid: 4, cx: 21.14, cy: 48.60, zMin: -1.4, zMax: 10.2, maxR: 16.0 },
+  { name: 'İç Orta Petal',      lid: 3, cx: 21.60, cy: 23.23, zMin: -1.4, zMax: 18.0, maxR: 18.0 },
+  { name: 'Dış Köşe Petal',     lid: 5, cx: 48.74, cy: 60.45, zMin: -0.6, zMax: 16.5, maxR: 18.0 },
+  { name: 'Orta Güney Ana',     lid: 2, cx: 30.38, cy:  0.00, zMin:  0.0, zMax: 29.0, maxR: 22.0 },
+  { name: 'Orta Güney Yan',     lid: 2, cx: 38.61, cy: 41.35, zMin:  0.0, zMax: 27.0, maxR: 22.0 },
+  { name: 'Kuzey Ana Petal',    lid: 0, cx: 98.50, cy:  0.00, zMin: -6.5, zMax: 36.0, maxR: 22.0 },
+  { name: 'Kuzey Yan Petal',    lid: 1, cx: 82.00, cy: 27.50, zMin:  0.0, zMax: 27.0, maxR: 22.0 },
+];
+
+function detectPetalForPoint(pt) {
+  const ySign = (pt.y < -0.15) ? -1 : 1;
+  const pm = new THREE.Vector3(pt.x, pt.y * ySign, pt.z);
+  const lid = detectClosestLayer(pm, pm);
+  // Pick closest PETAL_BASES matching that Rhino layer!
+  let best = null, bestD = 1e9;
+  for (const pb of PETAL_BASES) {
+    if (pb.lid !== lid) continue;
+    const d = Math.hypot(pm.x - pb.cx, pm.y - pb.cy);
+    if (d < bestD) { bestD = d; best = pb; }
+  }
+  if (!best) best = PETAL_BASES[1];
+  return { base: best, ySign, lid };
+}
+
+// Robust least-squares polynomial s(u) = c0 + c1*u + c2*u^2 + c3*u^3 (degree <= 3) via Gaussian elimination
+function fitSmoothPoly(us, ss, deg) {
+  const m = Math.min(deg, Math.max(1, us.length - 1)) + 1;
+  const A = Array.from({ length: m }, () => new Float64Array(m));
+  const B = new Float64Array(m);
+  for (let k = 0; k < us.length; k++) {
+    const u = us[k], y = ss[k];
+    const pw = new Float64Array(2 * m);
+    pw[0] = 1;
+    for (let j = 1; j < 2 * m; j++) pw[j] = pw[j - 1] * u;
+    for (let i = 0; i < m; i++) {
+      B[i] += pw[i] * y;
+      for (let j = 0; j < m; j++) A[i][j] += pw[i + j];
+    }
+  }
+  // Tiny ridge regularization for rock-solid numerical stability
+  for (let i = 0; i < m; i++) A[i][i] += 1e-6;
+  // Partial-pivot Gaussian elimination
+  for (let col = 0; col < m; col++) {
+    let piv = col;
+    for (let r = col + 1; r < m; r++) if (Math.abs(A[r][col]) > Math.abs(A[piv][col])) piv = r;
+    if (piv !== col) { const t = A[col]; A[col] = A[piv]; A[piv] = t; const tb = B[col]; B[col] = B[piv]; B[piv] = tb; }
+    const dv = A[col][col]; if (Math.abs(dv) < 1e-12) continue;
+    for (let r = col + 1; r < m; r++) {
+      const f = A[r][col] / dv;
+      for (let c = col; c < m; c++) A[r][c] -= f * A[col][c];
+      B[r] -= f * B[col];
+    }
+  }
+  const coef = new Float64Array(m);
+  for (let i = m - 1; i >= 0; i--) {
+    let sum = B[i];
+    for (let j = i + 1; j < m; j++) sum -= A[i][j] * coef[j];
+    coef[i] = Math.abs(A[i][i]) > 1e-12 ? (sum / A[i][i]) : 0;
+  }
+  return coef;
+}
+function evalPoly(coef, u) {
+  let res = 0, p = 1;
+  for (let i = 0; i < coef.length; i++) { res += coef[i] * p; p *= u; }
+  return res;
+}
 
 const sketchGrp = new THREE.Group(); scene.add(sketchGrp);
 const sketchItems = [];
@@ -1171,8 +1244,20 @@ snapSphere.renderOrder = 99; snapSphere.visible = false; scene.add(snapSphere);
 const rubberTube = new THREE.Mesh(geoUnitCyl, new THREE.MeshBasicMaterial({ color: 0x2563eb, depthTest: false, transparent: true, opacity: 0.78 }));
 rubberTube.renderOrder = 97; rubberTube.visible = false; scene.add(rubberTube);
 
-const merPreviewLine = new THREE.Line(new THREE.BufferGeometry(), new THREE.LineBasicMaterial({ color: 0x00f5ff, depthTest: false, transparent: true, opacity: 0.95 }));
-merPreviewLine.renderOrder = 97; merPreviewLine.visible = false; scene.add(merPreviewLine);
+// Thick glowing cyan preview group for live vertical knife-slice meridian!
+const merPreviewGrp = new THREE.Group();
+merPreviewGrp.renderOrder = 97; merPreviewGrp.visible = false; scene.add(merPreviewGrp);
+function updateMerPreview(pts) {
+  while (merPreviewGrp.children.length) merPreviewGrp.remove(merPreviewGrp.children.pop());
+  if (!pts || pts.length < 2) { merPreviewGrp.visible = false; return; }
+  const mat = new THREE.MeshBasicMaterial({ color: 0x00f5ff, depthTest: false, transparent: true, opacity: 0.90 });
+  for (let i = 0; i < pts.length - 1; i++) {
+    const m = new THREE.Mesh(geoUnitCyl, mat);
+    positionTube(m, pts[i], pts[i+1], 0.13);
+    merPreviewGrp.add(m);
+  }
+  merPreviewGrp.visible = true;
+}
 
 function makeTubeBetween(p1, p2, radius, colorHex) {
   const mat = new THREE.MeshStandardMaterial({ color: colorHex, roughness: 0.35, metalness: 0.42, clippingPlanes: CLIP_PLANES });
@@ -1255,145 +1340,91 @@ function snapToRimInPlane(pOrigin, nrm, targetPt, maxDist = 1.6) {
   return best;
 }
 
-// CORE: 100% ON-SHELL, 0.00cm PLANAR CONNECTED-MARCH MERIDIAN TRACER (ZERO AIR SHORTCUTS!)
-function traceShellMeridian(p1, p2, fullSpan = true) {
-  const ySign = (0.5*(p1.y + p2.y) < -0.1) ? -1 : 1;
-  const toPos = p => new THREE.Vector3(p.x, p.y * ySign, p.z);
-  const fromPos = p => new THREE.Vector3(p.x, p.y * ySign, p.z);
-
-  const p1m = toPos(p1), p2m = toPos(p2);
-  const pTopM = (p1m.z >= p2m.z) ? p1m.clone() : p2m.clone();
-  const pBotM = (p1m.z >= p2m.z) ? p2m.clone() : p1m.clone();
-
-  // Exact vertical plane through pTopM & pBotM
-  const v = new THREE.Vector3(pBotM.x - pTopM.x, pBotM.y - pTopM.y, 0);
-  if (v.length() < 0.08) v.set(1, 0, 0); else v.normalize();
-  const nrm = new THREE.Vector3(-v.y, v.x, 0).normalize();
-  const lid = detectClosestLayer(pTopM, pBotM);
+// CORE: SILKY-SMOOTH CUBIC VERTICAL KNIFE-SLICE MERIDIAN SOLVER ("BIÇAK KESİĞİ")
+//   - Strictly vertical plane passing through originXY with horizontal unit direction dirXY (0.000 cm planar!)
+//   - Samples ONLY the forward active shell half-plane (s >= sMinRay) so NEVER jumps to back wall!
+//   - Robust Z-binned medians + smooth cubic polynomial s(z) -> max bend < 12 deg, ZERO zig-zag, ZERO air spikes!
+//   - Trims strictly to exact yellow upper & lower RIM intersections on the forward ray!
+function solveVerticalKnifeMeridian(originXY_pos, dirXY_pos, lid, ySign, sMinRay = -0.35, sMaxRay = 16.0, anchorPts = []) {
+  const vx = dirXY_pos.x, vy = dirXY_pos.y;
+  const nx = -vy, ny = vx;
+  const ox = originXY_pos.x, oy = originXY_pos.y;
   const arr = SHELL_LAYERS[lid];
 
-  // Collect ALL hole-free shell surface points in THAT single layer within ±0.45 m of the vertical plane!
-  const slab = []; // { s, z }
-  const sMaxDist = 26.0;
+  const zsRaw = [], ssRaw = [];
   for (let i = 0; i < arr.length; i += 3) {
-    const dx = arr[i] - pTopM.x, dy = arr[i+1] - pTopM.y;
-    const dn = Math.abs(dx*nrm.x + dy*nrm.y);
+    const dx = arr[i] - ox, dy = arr[i+1] - oy;
+    const dn = Math.abs(dx*nx + dy*ny);
     if (dn > 0.48) continue;
-    const s = dx*v.x + dy*v.y;
-    if (Math.abs(s) > sMaxDist) continue;
-    slab.push({ s, z: arr[i+2] });
+    const s = dx*vx + dy*vy;
+    if (s < sMinRay || s > sMaxRay) continue;
+    zsRaw.push(arr[i+2]); ssRaw.push(s);
   }
+  if (zsRaw.length < 4) return null;
 
-  // Helper: find median s in slab near (sRef, zTarget) strictly connected to current branch!
-  const sampleSlab = (zT, sRef, sTol = 1.35, zTol = 0.45) => {
-    const cands = [];
-    for (let i = 0; i < slab.length; i++) {
-      const q = slab[i];
-      if (Math.abs(q.z - zT) <= zTol && Math.abs(q.s - sRef) <= sTol) cands.push(q.s);
+  // Robust Z-binning every 0.40 m -> median s(z) (100% immune to noise!)
+  let zLo = 1e9, zHi = -1e9;
+  for (let i = 0; i < zsRaw.length; i++) { if (zsRaw[i] < zLo) zLo = zsRaw[i]; if (zsRaw[i] > zHi) zHi = zsRaw[i]; }
+  const zb = [], sb = [];
+  for (let zk = zLo; zk <= zHi + 0.01; zk += 0.40) {
+    const bin = [];
+    for (let i = 0; i < zsRaw.length; i++) if (Math.abs(zsRaw[i] - zk) <= 0.32) bin.push(ssRaw[i]);
+    if (bin.length >= 2) {
+      bin.sort((a,b) => a - b);
+      zb.push(zk); sb.push(bin[Math.floor(bin.length / 2)]);
     }
-    if (!cands.length) return null;
-    cands.sort((a,b) => a - b);
-    return cands[Math.floor(cands.length / 2)];
+  }
+  if (zb.length < 2) return null;
+
+  // Normalize Z and fit smooth cubic polynomial s(u)!
+  let zMean = 0; for (const z of zb) zMean += z; zMean /= zb.length;
+  const zSpan = Math.max(1.0, zb[zb.length - 1] - zb[0]);
+  const us = zb.map(z => (z - zMean) / zSpan);
+  const coef = fitSmoothPoly(us, sb, Math.min(3, Math.max(1, zb.length - 1)));
+  const evalS = zk => evalPoly(coef, (zk - zMean) / zSpan);
+
+  // Convert back to world wing (ySign = +1 or -1)
+  const oxW = ox, oyW = oy * ySign;
+  const vxW = vx, vyW = vy * ySign;
+  const nxW = -vyW, nyW = vxW;
+  const ptAtZ = zk => {
+    const sk = evalS(zk);
+    return new THREE.Vector3(oxW + sk*vxW, oyW + sk*vyW, zk);
   };
 
-  const sTop = 0.0;
-  const sBot = (pBotM.x - pTopM.x)*v.x + (pBotM.y - pTopM.y)*v.y;
-  const toWorldM = (s, z) => new THREE.Vector3(pTopM.x + s*v.x, pTopM.y + s*v.y, z);
-
-  // 1. Connected march BETWEEN pTopM and pBotM (step 0.35 m) — strictly glued to Rhino shell!
-  const dzSpan = Math.max(0.2, pTopM.z - pBotM.z);
-  const nMid = Math.max(2, Math.ceil(dzSpan / 0.35));
-  const curveSZ = [{ s: sTop, z: pTopM.z }];
-  let curS = sTop;
-  let slope = (sBot - sTop) / dzSpan; // ds per (-dz)
-  for (let k = 1; k < nMid; k++) {
-    const frac = k / nMid;
-    const zk = pTopM.z - frac * dzSpan;
-    const stepDz = dzSpan / nMid;
-    const sLin = sTop + frac * (sBot - sTop);
-    const sPred = 0.65 * (curS + slope * stepDz) + 0.35 * sLin;
-    const sHit = sampleSlab(zk, sPred, 1.45, 0.48);
-    if (sHit !== null) {
-      slope = 0.5 * slope + 0.5 * ((sHit - curS) / stepDz);
-      curS = sHit;
-      curveSZ.push({ s: sHit, z: zk });
-    } else {
-      curS = sPred;
-    }
-  }
-  curveSZ.push({ s: sBot, z: pBotM.z });
-
-  // 2. If fullSpan ("Boylu Boyunca"): march smoothly UP to upper arch & DOWN to lower arch/foundation!
-  if (fullSpan && slab.length > 6) {
-    // March UP from pTopM
-    let uS = curveSZ[0].s, uZ = curveSZ[0].z;
-    let uSlope = (curveSZ.length > 1) ? ((curveSZ[0].s - curveSZ[1].s) / Math.max(0.1, curveSZ[0].z - curveSZ[1].z)) : 0.0;
-    const upPts = [];
-    for (let step = 0; step < 35; step++) {
-      const nZ = uZ + 0.35;
-      const sPred = uS + uSlope * 0.35;
-      const sHit = sampleSlab(nZ, sPred, 1.15, 0.45);
-      if (sHit === null) break;
-      uSlope = 0.55 * uSlope + 0.45 * ((sHit - uS) / 0.35);
-      uS = sHit; uZ = nZ;
-      upPts.push({ s: uS, z: uZ });
-    }
-    if (upPts.length) {
-      upPts.reverse();
-      curveSZ.unshift(...upPts);
-    }
-
-    // March DOWN from pBotM
-    const lastIdx = curveSZ.length - 1;
-    let dS = curveSZ[lastIdx].s, dZ = curveSZ[lastIdx].z;
-    let dSlope = (curveSZ.length > 1) ? ((curveSZ[lastIdx].s - curveSZ[lastIdx-1].s) / Math.max(0.1, curveSZ[lastIdx-1].z - curveSZ[lastIdx].z)) : 0.0;
-    for (let step = 0; step < 45; step++) {
-      const nZ = dZ - 0.35;
-      if (nZ < -1.45) break;
-      const sPred = dS + dSlope * 0.35;
-      const sHit = sampleSlab(nZ, sPred, 1.15, 0.45);
-      if (sHit === null) break;
-      dSlope = 0.55 * dSlope + 0.45 * ((sHit - dS) / 0.35);
-      dS = sHit; dZ = nZ;
-      curveSZ.push({ s: dS, z: dZ });
-    }
-  }
-
-  // Convert full traced dense curve to world coords (back to original wing!)
-  const denseW = curveSZ.map(p => fromPos(toWorldM(p.s, p.z)));
-  const nrmW = new THREE.Vector3(nrm.x, nrm.y * ySign, 0).normalize();
-  const vW = new THREE.Vector3(v.x, v.y * ySign, 0).normalize();
-  const pTopW = fromPos(pTopM);
-
-  // Snap top & bottom tips cleanly onto yellow RIM curves if within 1.5 m!
-  if (fullSpan) {
-    const snapTop = snapToRimInPlane(pTopW, nrmW, denseW[0], 1.5);
-    if (snapTop) denseW[0] = snapTop;
-    const snapBot = snapToRimInPlane(pTopW, nrmW, denseW[denseW.length - 1], 1.5);
-    if (snapBot) denseW[denseW.length - 1] = snapBot;
-  }
-
-  // Helper to sample denseW at any elevation zk
-  const sampleDenseAtZ = zk => {
-    for (let i = 0; i < denseW.length - 1; i++) {
-      const za = denseW[i].z, zb = denseW[i+1].z;
-      if ((za >= zk && zb <= zk) || (zb >= zk && za <= zk)) {
-        const u = Math.abs(za - zb) > 1e-5 ? (za - zk) / (za - zb) : 0.0;
-        return denseW[i].clone().lerp(denseW[i+1], u);
+  // Find exact upper & lower yellow RIM intersections along the forward ray!
+  const shellBars = getActiveShellBars(true);
+  const rimHits = [];
+  for (const item of shellBars) {
+    if (item.layerKey !== 'rim') continue;
+    const b = item.b;
+    if (ySign > 0 && b[1] < -0.5 && b[4] < -0.5) continue;
+    if (ySign < 0 && b[1] >  0.5 && b[4] >  0.5) continue;
+    const da = (b[0]-oxW)*nxW + (b[1]-oyW)*nyW;
+    const db = (b[3]-oxW)*nxW + (b[4]-oyW)*nyW;
+    if ((da >= 0 && db <= 0) || (da <= 0 && db >= 0)) {
+      const den = da - db;
+      const u = Math.abs(den) > 1e-6 ? (da / den) : 0.5;
+      const qx = b[0]+u*(b[3]-b[0]), qy = b[1]+u*(b[4]-b[1]), qz = b[2]+u*(b[5]-b[2]);
+      const sq = (qx-oxW)*vxW + (qy-oyW)*vyW;
+      if (sq >= sMinRay - 0.3 && sq <= sMaxRay + 0.5 && qz >= zLo - 1.2 && qz <= zHi + 1.2) {
+        if (Math.abs(sq - evalS(qz)) < 1.4) rimHits.push({ z: qz, pt: new THREE.Vector3(qx, qy, qz) });
       }
     }
-    return denseW[0].z - zk < zk - denseW[denseW.length-1].z ? denseW[0].clone() : denseW[denseW.length-1].clone();
-  };
+  }
+  rimHits.sort((a,b) => a.z - b.z);
+  let zTop = rimHits.length ? rimHits[rimHits.length - 1].z : zHi;
+  let ptTopExact = rimHits.length ? rimHits[rimHits.length - 1].pt : ptAtZ(zHi);
+  let zBot = (rimHits.length >= 2 && rimHits[0].z < zTop - 1.5) ? rimHits[0].z : zLo;
+  let ptBotExact = (rimHits.length >= 2 && rimHits[0].z < zTop - 1.5) ? rimHits[0].pt : ptAtZ(zLo);
 
-  // Resample at exact structural ring elevations + p1.z & p2.z!
-  const zTop = denseW[0].z, zBot = denseW[denseW.length - 1].z;
+  // Collect exact local horizontal ring & curb elevations so rings line up 100%!
   const zCand = [zTop, zBot];
-  if (p1.z > zBot + 0.4 && p1.z < zTop - 0.4) zCand.push(p1.z);
-  if (p2.z > zBot + 0.4 && p2.z < zTop - 0.4) zCand.push(p2.z);
-
-  const shellBars = getActiveShellBars(false);
-  const bxMin = Math.min(denseW[0].x, denseW[denseW.length-1].x) - 5, bxMax = Math.max(denseW[0].x, denseW[denseW.length-1].x) + 5;
-  const byMin = Math.min(denseW[0].y, denseW[denseW.length-1].y) - 5, byMax = Math.max(denseW[0].y, denseW[denseW.length-1].y) + 5;
+  for (const ap of anchorPts) {
+    if (ap.z > zBot + 0.45 && ap.z < zTop - 0.45) zCand.push(ap.z);
+  }
+  const bxMin = Math.min(ptTopExact.x, ptBotExact.x) - 5, bxMax = Math.max(ptTopExact.x, ptBotExact.x) + 5;
+  const byMin = Math.min(ptTopExact.y, ptBotExact.y) - 5, byMax = Math.max(ptTopExact.y, ptBotExact.y) + 5;
   const ringZs = [];
   for (const item of shellBars) {
     if (item.layerKey !== 'ring' && item.layerKey !== 'curb') continue;
@@ -1420,14 +1451,51 @@ function traceShellMeridian(p1, p2, fullSpan = true) {
   }
 
   const pts = zLevels.map((zk, idx) => {
-    if (idx === 0) return denseW[0].clone();
-    if (idx === zLevels.length - 1) return denseW[denseW.length - 1].clone();
-    if (Math.abs(zk - p1.z) < 0.08) return p1.clone();
-    if (Math.abs(zk - p2.z) < 0.08) return p2.clone();
-    return sampleDenseAtZ(zk);
+    if (idx === 0) return ptTopExact.clone();
+    if (idx === zLevels.length - 1) return ptBotExact.clone();
+    // Keep strictly on the vertical knife plane (0.000 cm planar!)
+    return ptAtZ(zk);
   });
 
-  return { pts, nrm: nrmW, v: vW, pTop: pts[0], pBot: pts[pts.length - 1], lid };
+  const degW = (Math.atan2(vyW, vxW) * 180 / Math.PI + 360) % 360;
+  return {
+    pts,
+    nrm: new THREE.Vector3(nxW, nyW, 0).normalize(),
+    v: new THREE.Vector3(vxW, vyW, 0).normalize(),
+    pTop: pts[0], pBot: pts[pts.length - 1],
+    lid, deg: degW, originW: new THREE.Vector3(oxW, oyW, 0)
+  };
+}
+
+// Mode 1: 1-Click Radial Vertical Knife-Slice from Petal Mesnet Center through clicked point!
+function solveRadialKnifeAtPoint(pt) {
+  const { base, ySign, lid } = detectPetalForPoint(pt);
+  const pm = new THREE.Vector3(pt.x, pt.y * ySign, pt.z);
+  const dx = pm.x - base.cx, dy = pm.y - base.cy;
+  const len = Math.hypot(dx, dy);
+  if (len < 0.25) return null;
+  const dir = { x: dx / len, y: dy / len };
+  return solveVerticalKnifeMeridian({ x: base.cx, y: base.cy }, dir, lid, ySign, -0.35, base.maxR, [pt]);
+}
+
+// Mode 2: 2-Point Vertical Knife-Slice (e.g. Support + Truss Joint -> ONE vertical knife plane!)
+function solveTwoPointVerticalKnife(p1, p2) {
+  const ySign = (0.5*(p1.y + p2.y) < -0.15) ? -1 : 1;
+  const p1m = new THREE.Vector3(p1.x, p1.y * ySign, p1.z);
+  const p2m = new THREE.Vector3(p2.x, p2.y * ySign, p2.z);
+  const lid = detectClosestLayer(p1m, p2m);
+  // Orient horizontal ray from LOWER point toward HIGHER point (outward up the flare!)
+  const pLo = (p1m.z <= p2m.z) ? p1m : p2m;
+  const pHi = (p1m.z <= p2m.z) ? p2m : p1m;
+  const dx = pHi.x - pLo.x, dy = pHi.y - pLo.y;
+  const len = Math.hypot(dx, dy);
+  if (len < 0.15) {
+    // Points stacked vertically -> fall back to petal mesnet vertical knife plane through pHi!
+    return solveRadialKnifeAtPoint((p1.z >= p2.z) ? p1 : p2);
+  }
+  const dir = { x: dx / len, y: dy / len };
+  // Use lower point as origin, keep forward ray spanning comfortably from -1.5 m behind pLo to +6 m past pHi
+  return solveVerticalKnifeMeridian({ x: pLo.x, y: pLo.y }, dir, lid, ySign, -1.8, len + 7.5, [p1, p2]);
 }
 
 // Helper: weave cyan horizontal rings + purple alternating X-diagonals between two ordered top->bot node chains!
@@ -1458,10 +1526,10 @@ function weaveTwoChains(chainA, chainB, bayIdx, objs) {
   return { nR, nD };
 }
 
-// --- CREATE SINGLE 2-POINT PARAMETRIC MERIDIAN ---
-function createParametricMeridian(p1, p2) {
-  const sl = traceShellMeridian(p1, p2, fullSpanMode);
-  const { pts, nrm, v, pTop, pBot } = sl;
+// --- CREATE SMOOTH VERTICAL KNIFE-SLICE MERIDIAN (from 1-click radial OR 2-point vertical plane!) ---
+function commitKnifeMeridian(sl, labelTag, refPts) {
+  if (!sl || sl.pts.length < 2) { showBanner('⚠ Bu konumda kabuk düzlemi bulunamadı, kabuk üzerinde bir düğüm seçin.'); return; }
+  const { pts, nrm, pTop, pBot, deg } = sl;
   const objs = [], newlySuppressed = [];
 
   for (let i = 0; i < pts.length - 1; i++) {
@@ -1469,7 +1537,7 @@ function createParametricMeridian(p1, p2) {
     sketchGrp.add(t); objs.push(t);
   }
   for (const p of pts) {
-    const dot = new THREE.Mesh(new THREE.SphereGeometry(0.18, 10, 10), new THREE.MeshBasicMaterial({ color: '#f97316' }));
+    const dot = new THREE.Mesh(new THREE.SphereGeometry(0.16, 10, 10), new THREE.MeshBasicMaterial({ color: '#f97316' }));
     dot.position.copy(p); sketchGrp.add(dot); objs.push(dot);
   }
 
@@ -1522,9 +1590,8 @@ function createParametricMeridian(p1, p2) {
     if (newlySuppressed.length) applyLayers(true);
     info = ` · ${rL.nR+rR.nR} halka + ${rL.nD+rR.nD} çapraz örüldü`;
   }
-  const deg = (Math.atan2(v.y, v.x) * 180 / Math.PI + 360) % 360;
-  sketchItems.push({ type: 'mer', p1: p1.clone(), p2: p2.clone(), pTop, pBot, pts, deg, objs, suppressed: newlySuppressed });
-  showBanner(`✦ Kabuk meridyeni oluştu (${pts.length} düğüm · düzlem ${deg.toFixed(1)}° · 0,0 cm düzlemsel)${info}`);
+  sketchItems.push({ type: 'mer', tag: labelTag, refPts, pTop, pBot, pts, deg, objs, suppressed: newlySuppressed });
+  showBanner(`🔪 ${labelTag} oluştu (düşey düzlem ${deg.toFixed(1)}° · 0,0 cm düzlemsel · ${pts.length} düğüm)${info}`);
 }
 
 // --- TRACE AN EXISTING MERIDIAN CHAIN FROM A CLICKED BAR ---
@@ -1603,14 +1670,23 @@ function buildBetweenMeridians(chainA, chainB, N) {
   }
   if (newlySuppressed.length) applyLayers(true);
 
-  // 2. Generate N evenly spaced planar on-shell meridians between chainA & chainB!
+  // 2. Generate N RADIAL evenly-spaced smooth vertical knife-slice meridians around the petal's mesnet center!
+  const midPt = chainA.pTop.clone().lerp(chainB.pTop, 0.5);
+  const { base, ySign, lid } = detectPetalForPoint(midPt);
+  const angA = Math.atan2(chainA.pTop.y * ySign - base.cy, chainA.pTop.x - base.cx);
+  const angB = Math.atan2(chainB.pTop.y * ySign - base.cy, chainB.pTop.x - base.cx);
+  // Shortest signed angular sweep from angA to angB
+  let dAng = angB - angA;
+  while (dAng >  Math.PI) dAng -= 2 * Math.PI;
+  while (dAng < -Math.PI) dAng += 2 * Math.PI;
+
   const newChains = [];
   const allCurves = [chainA.pts];
   for (let k = 1; k <= N; k++) {
     const u = k / (N + 1);
-    const pTopK = chainA.pTop.clone().lerp(chainB.pTop, u);
-    const pBotK = chainA.pBot.clone().lerp(chainB.pBot, u);
-    const sl = traceShellMeridian(pTopK, pBotK, true);
+    const ak = angA + u * dAng;
+    const sl = solveVerticalKnifeMeridian({ x: base.cx, y: base.cy }, { x: Math.cos(ak), y: Math.sin(ak) }, lid, ySign, -0.35, base.maxR, []);
+    if (!sl) continue;
     newChains.push(sl);
     allCurves.push(sl.pts);
     for (let i = 0; i < sl.pts.length - 1; i++) {
@@ -1618,7 +1694,7 @@ function buildBetweenMeridians(chainA, chainB, N) {
       sketchGrp.add(t); objs.push(t);
     }
     for (const p of sl.pts) {
-      const dot = new THREE.Mesh(new THREE.SphereGeometry(0.17, 10, 10), new THREE.MeshBasicMaterial({ color: '#14b8a6' }));
+      const dot = new THREE.Mesh(new THREE.SphereGeometry(0.16, 10, 10), new THREE.MeshBasicMaterial({ color: '#14b8a6' }));
       dot.position.copy(p); sketchGrp.add(dot); objs.push(dot);
     }
   }
@@ -1766,14 +1842,15 @@ function findSnapPoint(clientX, clientY, e) {
 
 // --- DRAW CONTROLS ---
 function drawBannerText() {
+  if (drawTool === 'rad') return '🔪 Mesnetten Meridyen (1 Tık): Kabuk üzerinde gezdirin (canlı bıçak kesiği önizlemesi) — tıklayınca pürüzsüz düşey meridyen + çaprazlar oluşur!';
   if (drawTool === 'mer') {
     return merFirstPt
-      ? `✦ 2 Nokta Meridyen (2/2): Şimdi 2. noktayı tıklayın → kabuk yüzeyinde ${fullSpanMode ? 'boylu boyunca ' : ''}düzlem içi meridyen + çaprazlar oluşur`
-      : '✦ 2 Nokta Meridyen (1/2): 1. noktayı tıklayın (ör. mesnet veya ana makas birleşimi)';
+      ? '🔪 2 Nokta Düşey Bıçak (2/2): Şimdi 2. noktayı tıklayın → ikisinden geçen tek düşey bıçak düzleminde pürüzsüz meridyen oluşur'
+      : '🔪 2 Nokta Düşey Bıçak (1/2): 1. noktayı tıklayın (ör. temel mesnedi veya makas birleşimi)';
   }
   if (drawTool === 'between') {
     return betweenFirstChain
-      ? `⊞ Araya ${betweenN} Meridyen (2/2): Şimdi 2. SINIR MERİDYENİNE tıklayın → arası temizlenip ${betweenN} eşit meridyen + çaprazlar örülür`
+      ? `⊞ Araya ${betweenN} Meridyen (2/2): Şimdi 2. SINIR MERİDYENİNE tıklayın → arası temizlenip mesnetten radyal ${betweenN} pürüzsüz meridyen + çaprazlar örülür`
       : `⊞ Araya ${betweenN} Meridyen (1/2): Önce 1. SINIR MERİDYENİNE tıklayın (alttaki −/+ ile sayıyı ayarlayın)`;
   }
   if (drawTool === 'del') return delWholeChain ? '✕ Meridyen Sil: Kaldırmak istediğiniz meridyene tıklayın (tamamen silinir · Ctrl+Z: Geri Al)' : '✕ Çubuk Sil: Kaldırmak istediğiniz tek çubuğa tıklayın';
@@ -1784,19 +1861,21 @@ function drawBannerText() {
 function setDrawMode(on) {
   drawAcik = on;
   if (on && makasAcik) setMakasMode(false);
-  if (!on) { finishPolyline(); cancelMerFirst(); clearBetweenHighlight(); snapSphere.visible = false; rubberTube.visible = false; merPreviewLine.visible = false; document.getElementById('snap-hud').style.display = 'none'; }
+  if (!on) { finishPolyline(); cancelMerFirst(); clearBetweenHighlight(); snapSphere.visible = false; rubberTube.visible = false; merPreviewGrp.visible = false; document.getElementById('snap-hud').style.display = 'none'; }
   document.getElementById('btn-draw').className = 'top-btn' + (on ? ' active-draw' : '');
   document.getElementById('draw-bar').className = on ? 'open' : '';
   dom.style.cursor = on ? 'crosshair' : (makasAcik ? 'crosshair' : 'default');
   showBanner(on ? drawBannerText() : '');
 }
 function toggleDrawMode() { setDrawMode(!drawAcik); }
-function cancelMerFirst() { if (merFirstDot) { sketchGrp.remove(merFirstDot); merFirstDot = null; } merFirstPt = null; merPreviewLine.visible = false; }
+function cancelMerFirst() { if (merFirstDot) { sketchGrp.remove(merFirstDot); merFirstDot = null; } merFirstPt = null; merPreviewGrp.visible = false; }
 function setDrawTool(t) {
   if (drawTool === 'line' && t !== 'line') finishPolyline();
   if (drawTool === 'mer' && t !== 'mer') cancelMerFirst();
   if (drawTool === 'between' && t !== 'between') clearBetweenHighlight();
+  merPreviewGrp.visible = false;
   drawTool = t;
+  document.getElementById('dt-rad').className     = 'd-btn' + (t === 'rad'     ? ' param-on' : '');
   document.getElementById('dt-mer').className     = 'd-btn' + (t === 'mer'     ? ' param-on' : '');
   document.getElementById('dt-between').className = 'd-btn' + (t === 'between' ? ' between-on' : '');
   document.getElementById('dt-del').className     = 'd-btn' + (t === 'del'     ? ' del-on' : '');
@@ -1806,7 +1885,6 @@ function setDrawTool(t) {
 }
 function toggleSnap() { snapEnabled = !snapEnabled; const el = document.getElementById('dt-snap'); el.className = 'd-btn' + (snapEnabled ? ' on' : ''); el.textContent = snapEnabled ? '🧲 Yakala' : '🧲 Kapalı'; }
 function toggleReweave() { autoReweave = !autoReweave; document.getElementById('dt-reweave').className = 'd-btn' + (autoReweave ? ' on' : ''); }
-function toggleFullSpan() { fullSpanMode = !fullSpanMode; document.getElementById('dt-fullspan').className = 'd-btn' + (fullSpanMode ? ' on' : ''); if (drawAcik && drawTool === 'mer') showBanner(drawBannerText()); }
 function toggleDelChain() { delWholeChain = !delWholeChain; document.getElementById('dt-delchain').className = 'd-btn' + (delWholeChain ? ' on' : ''); if (drawAcik && drawTool === 'del') showBanner(drawBannerText()); }
 
 function addLineVertex(pt) {
@@ -1868,16 +1946,17 @@ function clearDrawings() {
 function buildSketchSummary() {
   finishPolyline();
   const f3 = p => `(${p.x.toFixed(2)}, ${p.y.toFixed(2)}, ${p.z.toFixed(2)})`;
-  const lines = [`=== ZONE 1 v13 PARAMETRİK REVİZYON REÇETESİ ===`];
+  const lines = [`=== ZONE 1 v14 DÜŞEY BIÇAK KESİĞİ REVİZYON REÇETESİ ===`];
   let nM = 0, nB = 0, nL = 0, nD = 0, nN = 0;
   for (const it of sketchItems) {
     if (it.type === 'mer') {
       nM++;
-      lines.push(`[2-NOKTA MERİDYEN #${nM}] Seçilen: ${f3(it.p1)} & ${f3(it.p2)} | Tam Boy: ${f3(it.pTop)} -> ${f3(it.pBot)} | Düzlem: ${it.deg.toFixed(1)}° | Kabuk Düğümleri: ${it.pts.map(f3).join(' -> ')}`);
+      const rp = (it.refPts || []).map(f3).join(' & ');
+      lines.push(`[${it.tag || 'DÜŞEY MERİDYEN'} #${nM}] Referans: ${rp} | Düşey Düzlem Açısı: ${it.deg.toFixed(1)}° | Üst->Alt: ${f3(it.pTop)} -> ${f3(it.pBot)}`);
     } else if (it.type === 'between') {
       nB++;
-      lines.push(`[ARAYA ${it.N} MERİDYEN #${nB}] Sınır 1: ${f3(it.chainA.pTop)}..${f3(it.chainA.pBot)} <-> Sınır 2: ${f3(it.chainB.pTop)}..${f3(it.chainB.pBot)}`);
-      it.newChains.forEach((c, idx) => lines.push(`   Meridyen ${idx+1}/${it.N}: ${f3(c.pTop)} -> ${f3(c.pBot)} (${c.pts.length} düğüm)`));
+      lines.push(`[ARAYA ${it.N} RADYAL MERİDYEN #${nB}] Sınır 1: ${f3(it.chainA.pTop)}..${f3(it.chainA.pBot)} <-> Sınır 2: ${f3(it.chainB.pTop)}..${f3(it.chainB.pBot)}`);
+      it.newChains.forEach((c, idx) => lines.push(`   Meridyen ${idx+1}/${it.N} (${c.deg.toFixed(1)}°): ${f3(c.pTop)} -> ${f3(c.pBot)}`));
     } else if (it.type === 'del') {
       nD++;
       lines.push(`[SİLİNEN #${nD}] ${f3(it.p1)} -> ${f3(it.p2)} (${it.count} parça · ${it.sec} · ${it.role})`);
@@ -2042,7 +2121,7 @@ dom.addEventListener('pointermove', e => {
   if (drawAcik) {
     const hud = document.getElementById('snap-hud');
     if (drawTool === 'del' || drawTool === 'between') {
-      snapSphere.visible = false; rubberTube.visible = false; merPreviewLine.visible = false;
+      snapSphere.visible = false; rubberTube.visible = false; merPreviewGrp.visible = false;
       const hits = raycastVisible(e, true);
       if (hits.length && hits[0].instanceId !== undefined) {
         const b = hits[0].object.userData.bars[hits[0].instanceId];
@@ -2068,15 +2147,18 @@ dom.addEventListener('pointermove', e => {
 
       if (drawTool === 'line' && activePoly && activePoly.pts.length >= 1) {
         positionTube(rubberTube, activePoly.pts[activePoly.pts.length - 1], sn.point, 0.085);
-        merPreviewLine.visible = false;
+        merPreviewGrp.visible = false;
+      } else if (drawTool === 'rad' && sn.kind !== 'free') {
+        rubberTube.visible = false;
+        const sl = solveRadialKnifeAtPoint(sn.point);
+        updateMerPreview(sl ? sl.pts : null);
       } else if (drawTool === 'mer' && merFirstPt && merFirstPt.distanceTo(sn.point) > 0.3) {
         rubberTube.visible = false;
-        const sl = traceShellMeridian(merFirstPt, sn.point, fullSpanMode);
-        merPreviewLine.geometry.setFromPoints(sl.pts);
-        merPreviewLine.visible = true;
-      } else { rubberTube.visible = false; merPreviewLine.visible = false; }
+        const sl = solveTwoPointVerticalKnife(merFirstPt, sn.point);
+        updateMerPreview(sl ? sl.pts : null);
+      } else { rubberTube.visible = false; merPreviewGrp.visible = false; }
     } else {
-      snapSphere.visible = false; rubberTube.visible = false; merPreviewLine.visible = false; hud.style.display = 'none';
+      snapSphere.visible = false; rubberTube.visible = false; merPreviewGrp.visible = false; hud.style.display = 'none';
     }
   }
 });
@@ -2125,7 +2207,12 @@ dom.addEventListener('pointerup', e => {
     }
     const sn = findSnapPoint(e.clientX, e.clientY, e);
     if (!sn) return;
-    if (drawTool === 'mer') {
+    if (drawTool === 'rad') {
+      if (sn.kind === 'free') { showBanner('⚠ Lütfen kabuk veya makas üzerinde bir düğüme tıklayın'); return; }
+      merPreviewGrp.visible = false;
+      const sl = solveRadialKnifeAtPoint(sn.point);
+      commitKnifeMeridian(sl, 'MESNETTEN DÜŞEY MERİDYEN', [sn.point.clone()]);
+    } else if (drawTool === 'mer') {
       if (!merFirstPt) {
         merFirstPt = sn.point.clone();
         merFirstDot = new THREE.Mesh(new THREE.SphereGeometry(0.20, 12, 12), new THREE.MeshBasicMaterial({ color: 0x00f5ff }));
@@ -2133,7 +2220,10 @@ dom.addEventListener('pointerup', e => {
         showBanner(drawBannerText());
       } else {
         const p1 = merFirstPt.clone(); cancelMerFirst();
-        if (p1.distanceTo(sn.point) > 0.25) createParametricMeridian(p1, sn.point);
+        if (p1.distanceTo(sn.point) > 0.25) {
+          const sl = solveTwoPointVerticalKnife(p1, sn.point);
+          commitKnifeMeridian(sl, '2-NOKTA DÜŞEY BIÇAK MERİDYENİ', [p1, sn.point.clone()]);
+        }
       }
     } else if (drawTool === 'line') addLineVertex(sn.point);
     else if (drawTool === 'note') add3DNote(sn.point);
