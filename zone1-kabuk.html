@@ -846,7 +846,11 @@ function fillBarMatrices(im, bars, mult) {
     _lz.crossVectors(_lx, _dir).normalize();
     _rotM.makeBasis(_lx, _dir, _lz);
     _q.setFromRotationMatrix(_rotM);
-    _sc.set(Math.max(0.04, b[6]) * wScale, len, Math.max(0.04, b[7]) * wScale);
+    if (wireMode) {
+      _sc.set(0.022, len, 0.022);
+    } else {
+      _sc.set(Math.max(0.04, b[6]) * mult, len, Math.max(0.04, b[7]) * mult);
+    }
     _m4.compose(_mid, _q, _sc);
     im.setMatrixAt(i, _m4);
     shown++;
@@ -1079,14 +1083,16 @@ function applyLayers(rebuildMatrices = false) {
         if (ch.userData.p2) activeEps.push(ch.userData.p2);
       }
     });
-    // ZERO ORPHAN DOTS: a joint sphere is visible ONLY if a visible bar still ends at its position!
+    // ZERO ORPHAN DOTS & UNIFORM WIREFRAME NODES:
+    // In wireframe mode hide all 3D perspective joint spheres so ONLY the 100% uniform screen-space wireNodesGrp dots appear!
     sketchGrp.children.forEach(ch => {
       if (!ch.userData || !ch.userData.isJointDot) return;
-      if (ch.userData.suppressedByFork || ch.userData.deletedByUser) { ch.visible = false; return; }
+      if (wireMode || ch.userData.suppressedByFork || ch.userData.deletedByUser) { ch.visible = false; return; }
       const gs = getMeshGroups(ch);
       const grpOk = gs.length ? gs.some(gk => !!grpVis[gk]) : !!grpVis['grupsuz'];
       ch.visible = grpOk && activeEps.some(ep => ep.distanceToSquared(ch.position) < 0.0049);
     });
+    if (wireMode && typeof rescaleSketchTypedBars === 'function') rescaleSketchTypedBars();
   }
   document.getElementById('vis-count-badge').textContent = visBars.toLocaleString('tr-TR') + ' çubuk';
   snapCacheDirty = true;
@@ -1713,7 +1719,11 @@ function positionTypedBar(mesh, p1, p2, bW, hD, extraScale = 1.0) {
   const lz = new THREE.Vector3().crossVectors(lx, d).normalize();
   const rm = new THREE.Matrix4().makeBasis(lx, d, lz);
   mesh.quaternion.setFromRotationMatrix(rm);
-  mesh.scale.set(Math.max(0.04, bW) * wScale, len, Math.max(0.04, hD) * wScale);
+  if (wireMode) {
+    mesh.scale.set(0.022, len, 0.022);
+  } else {
+    mesh.scale.set(Math.max(0.04, bW) * radMult * extraScale, len, Math.max(0.04, hD) * radMult * extraScale);
+  }
 }
 function makeTypedBarMesh(p1, p2, bW, hD, shapeCode, colorHex) {
   const sc = (shapeCode === 1 || shapeCode === 2) ? shapeCode : 0;
@@ -1790,14 +1800,13 @@ function makeCrispDotTexture() {
   const c = document.createElement('canvas'); c.width = c.height = 64;
   const g = c.getContext('2d');
   g.clearRect(0, 0, 64, 64);
-  g.fillStyle = '#0f172a'; g.beginPath(); g.arc(32, 32, 24, 0, Math.PI * 2); g.fill();
+  g.fillStyle = '#0f172a'; g.beginPath(); g.arc(32, 32, 26, 0, Math.PI * 2); g.fill();
   g.fillStyle = '#38bdf8'; g.beginPath(); g.arc(32, 32, 18, 0, Math.PI * 2); g.fill();
-  g.lineWidth = 4; g.strokeStyle = '#ffffff'; g.stroke();
   return new THREE.CanvasTexture(c);
 }
 const wireNodeMat = new THREE.PointsMaterial({
-  map: makeCrispDotTexture(), size: 6.5, sizeAttenuation: false,
-  transparent: true, alphaTest: 0.18, clippingPlanes: CLIP_PLANES
+  map: makeCrispDotTexture(), size: 5.5, sizeAttenuation: false,
+  transparent: true, alphaTest: 0.08, clippingPlanes: CLIP_PLANES
 });
 wireNodesReady = true;
 
@@ -6097,7 +6106,7 @@ function rescaleSketchTypedBars() {
     if (ch.userData.isTypedMesh) {
       positionTypedBar(ch, ch.userData.p1, ch.userData.p2, ch.userData.bW || 0.2, ch.userData.hD || 0.2, 1.0);
     } else if (ch.userData.isManualBar || ch.userData.isSketchMeridian) {
-      const r = (ch.userData.barRadius || 0.12) * (wireMode ? 0.14 : 1.0);
+      const r = wireMode ? 0.011 : (ch.userData.barRadius || 0.12);
       positionTube(ch, ch.userData.p1, ch.userData.p2, r);
     }
   });
@@ -6113,14 +6122,14 @@ function toggleWire() {
   syncWireUI();
   for (const item of allBarMeshes) fillBarMatrices(item.mesh, item.bars, radMult);
   rescaleSketchTypedBars();
-  rebuildWireNodesOverlay();
+  applyLayers(false);
 }
 function toggleWireBtn() {
   wireMode = !wireMode;
   syncWireUI();
   for (const item of allBarMeshes) fillBarMatrices(item.mesh, item.bars, radMult);
   rescaleSketchTypedBars();
-  rebuildWireNodesOverlay();
+  applyLayers(false);
 }
 document.getElementById('toggle-panel-btn').addEventListener('click', () => document.getElementById('sidebar').classList.toggle('collapsed'));
 
