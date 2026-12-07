@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-<title>Zone 1 v22 — Parametrik Kabuk Stüdyosu (Sade Sekmeli Menü · Akıllı Oto-Örgü · Temiz Düğüm Silme)</title>
+<title>Zone 1 v23 — Parametrik Kabuk Stüdyosu (Tekla Dönme Merkezi R · Canlı Simetri &amp; Aynalama)</title>
 <style>
   :root {
     --panel: rgba(255, 255, 255, 0.93);
@@ -51,10 +51,14 @@
   .top-btn.active-cam  { background: rgba(2, 132, 199, 0.16); border-color: var(--accent); color: var(--accent); }
   .top-btn.active-cut  { background: rgba(224, 122, 95, 0.22); border-color: #e07a5f; color: #c2410c; }
   .top-btn.active-draw { background: rgba(37, 99, 235, 0.20); border-color: #2563eb; color: #1d4ed8; }
+  .top-btn.active-rot  { background: rgba(236, 72, 153, 0.20); border-color: #db2777; color: #be185d; }
+  .top-btn.active-sym  { background: rgba(13, 148, 136, 0.20); border-color: #0d9488; color: #0f766e; }
   body.dark-ui .top-btn.active-t9   { color: #86efac; }
   body.dark-ui .top-btn.active-rev  { color: #fdba74; }
   body.dark-ui .top-btn.active-cut  { color: #fda4af; }
   body.dark-ui .top-btn.active-draw { color: #93c5fd; }
+  body.dark-ui .top-btn.active-rot  { color: #f9a8d4; }
+  body.dark-ui .top-btn.active-sym  { color: #5eead4; }
   .dot { width: 8px; height: 8px; border-radius: 50%; display: inline-block; }
 
   #sidebar {
@@ -264,7 +268,7 @@
 </style>
 </head>
 <body>
-<div id="loading"><div class="spin"></div><div style="font-size:13px;">Zone 1 v22 — Sade Sekmeli CAD Menüsü &amp; Akıllı Oto-Örgü Yükleniyor...</div></div>
+<div id="loading"><div class="spin"></div><div style="font-size:13px;">Zone 1 v23 — Tekla Dönme Merkezi (R) &amp; Canlı Simetri Yükleniyor...</div></div>
 <div id="canvas-wrap"></div>
 
 <button id="toggle-panel-btn" title="Paneli Aç / Kapat">☰ Panel</button>
@@ -276,8 +280,10 @@
   <button class="top-btn" id="btn-wire-top" onclick="toggleWireBtn()" title="Analitik Tel Çerçeve + Düğüm Noktaları Modu (W)">⫯ Tel+Nokta</button>
   <button class="top-btn active-cam" id="btn-persp" onclick="setProjection('persp')" title="Perspektif (P)">Persp</button>
   <button class="top-btn" id="btn-ortho" onclick="setProjection('ortho')" title="Ortogonal (O)">Orto</button>
+  <button class="top-btn" id="btn-rot-top" onclick="toggleRotPickMode()" title="Tekla Dönme Merkezi Seç (R)">⌖</button>
   <button class="top-btn" id="btn-makas" onclick="toggleMakasMode()" title="Taralı Kesit Düzlemi / Clipping Plane (M)">✂ Kesit</button>
   <div class="sep"></div>
+  <button class="top-btn" id="btn-sym-top" onclick="toggleLiveSym()" title="Canlı Simetri (Y=0): Bir yarıda yaptığınız her işlem karşı yarıya eş zamanlı aynalanır (Y)">🪞 Simetri</button>
   <button class="top-btn" id="btn-draw" onclick="toggleDrawMode()" title="Düzenleme, Meridyen, Çapraz &amp; Grup Stüdyosu (D)">✏ Düzenle</button>
   <div class="sep"></div>
   <button class="top-btn" id="btn-save-top" onclick="saveWorkspaceJson()" title="Tüm revizyonları SAP2000 aktarımı için .json kaydet (Ctrl+S)">💾 Kaydet</button>
@@ -311,6 +317,7 @@
   <div class="ib-chips" id="ib-chips"></div>
   <div class="ib-actions">
     <button class="d-btn match-on" id="ib-match-btn" style="padding:3.5px 7px;font-size:10.6px;" onclick="onInspectMatchBtn()" title="Seçili elemanın kesit ve grubunu alıp diğer elemanlara aktar">🖌 Kesit &amp; Grubu Aktar</button>
+    <button class="d-btn between-on" style="padding:3.5px 7px;font-size:10.6px;" onclick="mirrorSelectedAcrossY0()" title="Seçili eleman(lar)ı Y=0 ekseninden karşı yarıya aynala">🪞 Aynala</button>
     <button class="d-btn del-on" style="padding:3.5px 7px;font-size:10.6px;" onclick="deleteSelectedBars()" title="Seçili eleman(lar)ı sil">✕ Sil</button>
   </div>
   <div class="ib-actions" style="border-top:none;padding-top:3px;margin-top:3px;">
@@ -351,6 +358,7 @@
       <div class="sep"></div>
       <button class="d-btn" id="dt-match" onclick="setDrawTool('match')" title="Bir elemanın kesit ve grup özelliğini alıp diğer elemanlara aktar">🖌 Özellik Aktar</button>
       <button class="d-btn" id="dt-assign" onclick="setDrawTool('assign')" title="Elemanı seçili gruba taşı, ekle veya o gruptan çıkar">🏷 Grup Düzenle</button>
+      <button class="d-btn" id="dt-mirror" onclick="setDrawTool('mirror')" title="Canlı Simetri (Y=0), Yarıyı Eşitle veya Seçili Kaburgayı / 2-Nokta Düzlemden Aynala">🪞 Aynala</button>
       <button class="d-btn" id="dt-del" onclick="setDrawTool('del')" title="Mevcut veya yeni meridyeni / çubuğu tamamen sil">✕ Sil</button>
     </div>
 
@@ -379,7 +387,7 @@
 
   <!-- Row 3: Contextual Sub-Options (shows ONLY options relevant to the active tool!) -->
   <div class="dock-subrow" id="dock-subrow">
-    <span class="n-step" id="zdir-sub" style="display:none;" title="Z Doğrultusu Alt Modu (Q/E: ±5° · R: 90°)">
+    <span class="n-step" id="zdir-sub" style="display:none;" title="Z Doğrultusu Alt Modu (Q/E: ±5° · F: 90°)">
       <button id="zs-auto" style="width:auto;padding:0 6px;font-size:10.6px;background:rgba(2,132,199,0.2);color:var(--accent);" onclick="setZDirMode('auto')">Dik Z</button>
       <button id="zs-bar"  style="width:auto;padding:0 6px;font-size:10.6px;" onclick="setZDirMode('bar')">📏 Çubuk+Z</button>
       <button id="zs-xz"   style="width:auto;padding:0 6px;font-size:10.6px;" onclick="setZDirMode('xz')">X-Z</button>
@@ -408,6 +416,13 @@
       <button id="as-replace" style="width:auto;padding:0 6px;font-size:10.6px;background:rgba(124,58,237,0.2);color:#6d28d9;" onclick="setAssignMode('replace')">⇄ Taşı</button>
       <button id="as-add"     style="width:auto;padding:0 6px;font-size:10.6px;" onclick="setAssignMode('add')">+ Ekle</button>
       <button id="as-remove"  style="width:auto;padding:0 6px;font-size:10.6px;" onclick="setAssignMode('remove')">− Çıkar</button>
+    </span>
+    <span class="n-step" id="mirror-sub" style="display:none;gap:3px;flex-wrap:wrap;" title="Simetri &amp; Aynalama Araçları">
+      <button id="ms-live" style="width:auto;padding:0 7px;font-size:10.6px;" onclick="toggleLiveSym()" title="Açıkken yaptığınız her ekleme, silme, taşıma ve kesit değişikliği karşı yarıya anında aynalanır (Y)">🪞 Canlı Simetri: Kapalı</button>
+      <button id="ms-sync-pos" style="width:auto;padding:0 7px;font-size:10.6px;" onclick="syncHalfSymmetry(1)" title="Sağ yarıda (Y+) bugüne kadar yaptığınız tüm düzenlemeleri Sol yarıya (Y-) tek tıkta aktarır">⇄ Sağ (Y+) → Sol (Y-)</button>
+      <button id="ms-sync-neg" style="width:auto;padding:0 7px;font-size:10.6px;" onclick="syncHalfSymmetry(-1)" title="Sol yarıda (Y-) bugüne kadar yaptığınız tüm düzenlemeleri Sağ yarıya (Y+) tek tıkta aktarır">⇄ Sol (Y-) → Sağ (Y+)</button>
+      <button id="ms-sel-y0" style="width:auto;padding:0 7px;font-size:10.6px;border-left:1px solid var(--panel-border);" onclick="mirrorSelectedAcrossY0()" title="Sadece seçili elemanları Y=0 ana simetri ekseninden karşıya aynala">🪞 Seçileni (Y=0)</button>
+      <button id="ms-plane2" style="width:auto;padding:0 7px;font-size:10.6px;" onclick="toggleCustomMirror2Pt()" title="Seçili elemanları herhangi bir yerel kaburganın 2 noktalı düşey simetri düzleminden aynala">📐 2-Nokta Düzlem</button>
     </span>
     <span id="grp-target-wrap" style="display:none;align-items:center;gap:4px;">
       <select class="d-select" id="active-draw-grp" onchange="onActiveDrawGrpChange(this.value)" title="Hedef grup"></select>
@@ -496,7 +511,7 @@
 
     <!-- TAB 3: KAMERA, İSTATİSTİK & TEMA -->
     <div class="sb-pane" id="pane-cam">
-      <div class="sec-title"><span>Zone 1 Özeti — v22</span><span style="color:#059669">13 PETAL</span></div>
+      <div class="sec-title"><span>Zone 1 Özeti — v23</span><span style="color:#059669">13 PETAL</span></div>
       <div class="stat-grid">
         <div class="stat-card"><div class="stat-lbl">Dış &amp; Yan Petaller</div><div class="stat-val" id="st-c1-a">—</div><div class="stat-sub" id="st-c1-t9">—</div></div>
         <div class="stat-card"><div class="stat-lbl">Tüm 13 Petal Kabuk</div><div class="stat-val" id="st-all-a">—</div><div class="stat-sub" id="st-all-t9">—</div></div>
@@ -541,7 +556,7 @@
 </div>
 
 <div id="hud">
-  <b>Sol Sürükle:</b> Döndür &nbsp;|&nbsp; <b>Sağ Sürükle:</b> Kaydır &nbsp;|&nbsp; <b>M:</b> ✂ Makas &nbsp;|&nbsp; <b>D:</b> ✏ 3B Çiz &nbsp;|&nbsp; <b>Ctrl+Z:</b> Geri Al &nbsp;|&nbsp; <b>T:</b> Makas Çevir
+  <b>Sol:</b> Döndür &nbsp;|&nbsp; <b>Sağ:</b> Kaydır &nbsp;|&nbsp; <b>R:</b> ⌖ Dönme Merkezi &nbsp;|&nbsp; <b>Y:</b> 🪞 Simetri &nbsp;|&nbsp; <b>M:</b> ✂ Kesit &nbsp;|&nbsp; <b>D:</b> ✏ Düzenle &nbsp;|&nbsp; <b>Ctrl+Z:</b> Geri Al
 </div>
 
 <script>
@@ -1077,6 +1092,7 @@ function applyLayers(rebuildMatrices = false) {
   snapCacheDirty = true;
   if (typeof wireNodesReady !== 'undefined' && wireNodesReady) rebuildWireNodesOverlay();
   if (makaslar.length) updateCutOverlays();
+  if (typeof updateSymHalfCounts === 'function') updateSymHalfCounts();
   if (typeof scheduleAutoSave === 'function' && !isRestoringWorkspace) scheduleAutoSave();
 }
 
@@ -1710,13 +1726,65 @@ function makeTypedBarMesh(p1, p2, bW, hD, shapeCode, colorHex) {
 // Crisp CAD-Proportioned Centerline + Tiny Grip Endpoint Highlight Groups + Wireframe Nodes + Tekla Node Move!
 var glowGroupsReady = false;
 var wireNodesReady = false;
+var rotPivotReady = false;
 const selectGlowGrp = new THREE.Group(); selectGlowGrp.renderOrder = 95; scene.add(selectGlowGrp);
 const matchSrcGlowGrp = new THREE.Group(); matchSrcGlowGrp.renderOrder = 96; scene.add(matchSrcGlowGrp);
 const hoverGlowGrp = new THREE.Group(); hoverGlowGrp.renderOrder = 94; scene.add(hoverGlowGrp);
 const selectedNodeGrp = new THREE.Group(); selectedNodeGrp.renderOrder = 98; scene.add(selectedNodeGrp);
 const movePreviewGrp = new THREE.Group(); movePreviewGrp.renderOrder = 97; scene.add(movePreviewGrp);
+const mirrorPreviewGrp = new THREE.Group(); mirrorPreviewGrp.renderOrder = 97; scene.add(mirrorPreviewGrp);
 const wireNodesGrp = new THREE.Group(); wireNodesGrp.visible = false; scene.add(wireNodesGrp);
 glowGroupsReady = true;
+
+// Tekla-Style Magenta Orbit Rotation Pivot Reticle (R key)
+function makeRotPivotTexture() {
+  const c = document.createElement('canvas'); c.width = c.height = 128;
+  const g = c.getContext('2d');
+  g.clearRect(0, 0, 128, 128);
+  // Crisp white halo for high contrast on both light & dark themes
+  g.strokeStyle = 'rgba(255,255,255,0.92)'; g.lineWidth = 10;
+  g.beginPath(); g.arc(64, 64, 34, 0, Math.PI * 2); g.stroke();
+  g.beginPath();
+  g.moveTo(10, 64); g.lineTo(42, 64); g.moveTo(86, 64); g.lineTo(118, 64);
+  g.moveTo(64, 10); g.lineTo(64, 42); g.moveTo(64, 86); g.lineTo(64, 118);
+  g.stroke();
+  // Vivid Tekla pink/magenta reticle
+  g.strokeStyle = '#ec4899'; g.lineWidth = 5.5;
+  g.beginPath(); g.arc(64, 64, 34, 0, Math.PI * 2); g.stroke();
+  g.beginPath();
+  g.moveTo(12, 64); g.lineTo(42, 64); g.moveTo(86, 64); g.lineTo(116, 64);
+  g.moveTo(64, 12); g.lineTo(64, 42); g.moveTo(64, 86); g.lineTo(64, 116);
+  g.stroke();
+  g.fillStyle = '#ffffff'; g.beginPath(); g.arc(64, 64, 9, 0, Math.PI * 2); g.fill();
+  g.fillStyle = '#db2777'; g.beginPath(); g.arc(64, 64, 6, 0, Math.PI * 2); g.fill();
+  return new THREE.CanvasTexture(c);
+}
+const rotPivotSprite = new THREE.Sprite(new THREE.SpriteMaterial({
+  map: makeRotPivotTexture(), transparent: true, opacity: 0.96, depthTest: false, depthWrite: false
+}));
+rotPivotSprite.renderOrder = 999;
+rotPivotSprite.visible = false;
+scene.add(rotPivotSprite);
+rotPivotReady = true;
+
+// Subtle Y = 0 Building Symmetry Axis Indicator (visible when Live Symmetry is ON!)
+const symAxisGrp = new THREE.Group();
+symAxisGrp.visible = false;
+(function buildSymAxisVisual() {
+  const pts = [new THREE.Vector3(-14, 0, -1.40), new THREE.Vector3(124, 0, -1.40)];
+  const geo = new THREE.BufferGeometry().setFromPoints(pts);
+  const mat = new THREE.LineDashedMaterial({ color: 0x0d9488, dashSize: 2.2, gapSize: 1.1, transparent: true, opacity: 0.88 });
+  const line = new THREE.Line(geo, mat);
+  line.computeLineDistances();
+  symAxisGrp.add(line);
+  const planeGeo = new THREE.PlaneGeometry(138, 42);
+  const planeMat = new THREE.MeshBasicMaterial({ color: 0x14b8a6, transparent: true, opacity: 0.045, side: THREE.DoubleSide, depthWrite: false });
+  const planeMesh = new THREE.Mesh(planeGeo, planeMat);
+  planeMesh.rotation.x = Math.PI / 2;
+  planeMesh.position.set(55, 0, 18);
+  symAxisGrp.add(planeMesh);
+  scene.add(symAxisGrp);
+})();
 
 function makeCrispDotTexture() {
   const c = document.createElement('canvas'); c.width = c.height = 64;
@@ -1795,6 +1863,10 @@ function updateGlowMarkerScales() {
       }
     });
   });
+  if (rotPivotReady && rotPivotSprite) {
+    const sz = Math.max(0.24, Math.min(3.2, pxToWorld(24)));
+    rotPivotSprite.scale.set(sz, sz, 1);
+  }
 }
 
 function renderGlowInto(grp, segs, axisHex, haloHex, coreOp = 0.96, haloOp = 0.20) {
@@ -2450,8 +2522,22 @@ function commitFork(info, targetPts) {
     grpKey, objs, suppressed: newlySuppressed, hiddenSketchObjs,
     sketchChainId: info.sketchChainId || null, prevChainPts, sketchItem: info.sketchItem || null
   });
+  let symTag = '';
+  if (liveSymAcik && !_inSymMirror && Math.abs(pF.y) > 0.08) {
+    const mirPF = mirrorPtY(pF);
+    const mirInfo = findMeridianForkInfoAtPoint(mirPF);
+    if (mirInfo) {
+      const mirTgts = targetPts.map(mirrorPtY);
+      const prevLen = sketchItems.length;
+      try { _inSymMirror = true; commitFork(mirInfo, mirTgts); } finally { _inSymMirror = false; }
+      if (sketchItems.length > prevLen) {
+        sketchItems[sketchItems.length - 1].symTwinOfPrev = true;
+        symTag = ' + 🪞 Simetriği';
+      }
+    }
+  }
   applyLayers(newlySuppressed.length > 0);
-  showBanner(`⑂ Meridyen Z=${pF.z.toFixed(2)} m kotundan çatallandı (${targetPts.length} V-çatal kolu → ${grpDef.label}) · Ctrl+Z: Geri Al`);
+  if (!_inSymMirror) showBanner(`⑂ Meridyen Z=${pF.z.toFixed(2)} m kotundan çatallandı (${targetPts.length} V-çatal kolu → ${grpDef.label}${symTag}) · Ctrl+Z: Geri Al`);
 }
 
 // =========================================================================
@@ -2571,8 +2657,20 @@ function addManualBarSegment(p1, p2) {
   d2.position.copy(p2); d2.userData = { isJointDot: true, groups: [grpKey], groupKey: grpKey };
   sketchGrp.add(tb, d1, d2);
   sketchItems.push({ type: 'manual', kind: manualKind, kindLabel: pr.label, sec: pr.sec, grpKey, p1: p1.clone(), p2: p2.clone(), objs: [tb, d1, d2], suppressed: [] });
+  let symTag = '';
+  if (liveSymAcik && !_inSymMirror && !isSelfMirrorY(p1, p2)) {
+    const mp1 = mirrorPtY(p1), mp2 = mirrorPtY(p2);
+    if (!findSketchBarAt(mp1, mp2)) {
+      const prevLen = sketchItems.length;
+      try { _inSymMirror = true; addManualBarSegment(mp1, mp2); } finally { _inSymMirror = false; }
+      if (sketchItems.length > prevLen) {
+        sketchItems[sketchItems.length - 1].symTwinOfPrev = true;
+        symTag = ' + 🪞 Simetriği';
+      }
+    }
+  }
   applyLayers(false);
-  showBanner(`╱ ${pr.label} (${pr.sec} · L=${p1.distanceTo(p2).toFixed(2)} m) → "${grpDef.label}" grubuna eklendi! (Ctrl+Z: Geri Al)`);
+  if (!_inSymMirror) showBanner(`╱ ${pr.label} (${pr.sec} · L=${p1.distanceTo(p2).toFixed(2)} m) → "${grpDef.label}" grubuna eklendi${symTag}! (Ctrl+Z: Geri Al)`);
 }
 function handleManualClick(pt) {
   if (!manualFirstPt) {
@@ -2821,8 +2919,20 @@ function onInspectMatchBtn() {
 
 // Unified atomic bar modification engine: accepts a SINGLE spec OR an ARRAY of specs (multi-select batch!)
 function applyUnifiedBarEdit(specOrList, opts) {
-  const specList = Array.isArray(specOrList) ? specOrList : (specOrList ? [specOrList] : []);
-  if (!specList.length) return 0;
+  const baseList = Array.isArray(specOrList) ? specOrList : (specOrList ? [specOrList] : []);
+  if (!baseList.length) return 0;
+  const specList = [...baseList];
+  if (liveSymAcik && !_inSymMirror) {
+    const haveKeys = new Set(specList.map(s => s && s.selKey).filter(Boolean));
+    for (const s of baseList) {
+      if (!s || isSelfMirrorY(s.p1, s.p2)) continue;
+      const twin = findTwinSpecY(s);
+      if (twin && !haveKeys.has(twin.selKey)) {
+        haveKeys.add(twin.selKey);
+        specList.push(twin);
+      }
+    }
+  }
   const { copySec = false, srcSec = '', srcShape = 0, srcBW = 0.2, srcHD = 0.2, groupOp = 'none', targetGroups = [], useChain = false, reasonTag = 'DÜZENLEME' } = opts;
   const computeGroups = cur => {
     if (groupOp === 'replace') return Array.from(new Set(targetGroups.filter(Boolean)));
@@ -2964,15 +3074,35 @@ function moveSelectedToGroupFromBox(grpKey) {
 function deleteSelectedBars() {
   if (!selectedSpecs.length) return;
   const suppressed = [], targetObjs = [];
+  const seenObj = new Set();
   let pFirst = null, pLast = null;
+  const delOneSpec = s => {
+    if (s.isSketch && s.obj) {
+      if (!seenObj.has(s.obj.uuid)) {
+        seenObj.add(s.obj.uuid);
+        s.obj.userData.deletedByUser = true; s.obj.visible = false;
+        targetObjs.push(s.obj);
+      }
+    } else if (!s.isSketch && s.origBarKey) {
+      if (!suppressedBarKeys.has(s.origBarKey)) { suppressedBarKeys.add(s.origBarKey); suppressed.push(s.origBarKey); }
+    }
+  };
   for (const s of selectedSpecs) {
     if (!pFirst) pFirst = s.p1.clone();
     pLast = s.p2.clone();
-    if (s.isSketch && s.obj) {
-      s.obj.userData.deletedByUser = true; s.obj.visible = false;
-      targetObjs.push(s.obj);
-    } else if (!s.isSketch && s.origBarKey) {
-      if (!suppressedBarKeys.has(s.origBarKey)) { suppressedBarKeys.add(s.origBarKey); suppressed.push(s.origBarKey); }
+    delOneSpec(s);
+    if (liveSymAcik && !_inSymMirror && !isSelfMirrorY(s.p1, s.p2)) {
+      const mp1 = mirrorPtY(s.p1), mp2 = mirrorPtY(s.p2);
+      const skTwin = findSketchBarAt(mp1, mp2);
+      if (skTwin && !seenObj.has(skTwin.uuid)) {
+        seenObj.add(skTwin.uuid);
+        skTwin.userData.deletedByUser = true; skTwin.visible = false;
+        targetObjs.push(skTwin);
+      }
+      const exTwin = findExistingBarAt(mp1, mp2);
+      if (exTwin && !suppressedBarKeys.has(exTwin.bk)) {
+        suppressedBarKeys.add(exTwin.bk); suppressed.push(exTwin.bk);
+      }
     }
   }
   const n = suppressed.length + targetObjs.length;
@@ -2980,7 +3110,7 @@ function deleteSelectedBars() {
   sketchItems.push({ type: 'del_sketch', targetObjs, count: n, p1: pFirst, p2: pLast, sec: `${n} seçili eleman`, role: 'Çoklu Silme', objs: [], suppressed });
   clearSelectionGlow();
   applyLayers(suppressed.length > 0);
-  showBanner(`✕ ${n} seçili eleman silindi · Geri Al: Ctrl+Z`);
+  showBanner(`✕ ${n} eleman silindi${liveSymAcik ? ' (🪞 Canlı Simetri dahil)' : ''} · Geri Al: Ctrl+Z`);
 }
 
 function performBoxSelection(x1, y1, x2, y2) {
@@ -3168,33 +3298,59 @@ function startInteractiveNodeMove() {
   showBanner(`✥ 2-Tık Düğüm Taşı (1/2): Referans başlangıç noktasını tıklayın (${selectedNodes.length} düğüm taşınacak · Esc: İptal)`);
 }
 
+function buildNodeMovePairs(dx, dy, dz) {
+  const pairs = [];
+  const addPair = (pt, dVec) => {
+    if (pairs.some(x => x.pt.distanceTo(pt) < 0.045)) return;
+    pairs.push({ pt: pt.clone(), d: dVec.clone() });
+  };
+  for (const sn of selectedNodes) {
+    if (liveSymAcik && Math.abs(sn.pt.y) < 0.05) {
+      // Weld centerline nodes strictly on Y=0 so the symmetry seam never tears open!
+      addPair(sn.pt, new THREE.Vector3(dx, 0, dz));
+    } else {
+      addPair(sn.pt, new THREE.Vector3(dx, dy, dz));
+      if (liveSymAcik && Math.abs(sn.pt.y) >= 0.05) {
+        addPair(mirrorPtY(sn.pt), new THREE.Vector3(dx, -dy, dz));
+      }
+    }
+  }
+  return pairs;
+}
+
 function updateMovePreview(dx, dy, dz) {
   clearMovePreview();
   if (!selectedNodes.length) return;
-  const delta = new THREE.Vector3(dx, dy, dz);
-  const matchesSelected = pt => selectedNodes.some(sn => sn.pt.distanceTo(pt) < 0.045);
+  const movePairs = buildNodeMovePairs(dx, dy, dz);
+  const deltaForPt = pt => {
+    for (const mp of movePairs) if (mp.pt.distanceTo(pt) < 0.045) return mp.d;
+    return null;
+  };
   const rAxis = Math.max(0.014, Math.min(0.036, pxToWorld(1.8)));
   const rNode = Math.max(0.032, Math.min(0.11, pxToWorld(4.2)));
   const lineMat = new THREE.MeshBasicMaterial({ color: 0xf97316, depthTest: false, transparent: true, opacity: 0.92, clippingPlanes: CLIP_PLANES });
   const dotMat  = new THREE.MeshBasicMaterial({ color: 0x00f5ff, depthTest: false, transparent: true, opacity: 0.95, clippingPlanes: CLIP_PLANES });
 
-  for (const sn of selectedNodes) {
-    const np = sn.pt.clone().add(delta);
+  for (const mp of movePairs) {
+    const np = mp.pt.clone().add(mp.d);
     const d = new THREE.Mesh(geoNodeCore, dotMat.clone());
     d.position.copy(np); d.scale.set(rNode, rNode, rNode); movePreviewGrp.add(d);
     const mv = new THREE.Mesh(geoUnitCyl, lineMat.clone());
-    positionTube(mv, sn.pt, np, rAxis * 0.7); movePreviewGrp.add(mv);
+    positionTube(mv, mp.pt, np, rAxis * 0.7); movePreviewGrp.add(mv);
   }
   const addPrevSeg = (p1, p2) => {
-    const m1 = matchesSelected(p1), m2 = matchesSelected(p2);
-    if (!m1 && !m2) return;
-    const a = m1 ? p1.clone().add(delta) : p1;
-    const b = m2 ? p2.clone().add(delta) : p2;
+    const d1 = deltaForPt(p1), d2 = deltaForPt(p2);
+    if (!d1 && !d2) return;
+    const a = d1 ? p1.clone().add(d1) : p1;
+    const b = d2 ? p2.clone().add(d2) : p2;
     const t = new THREE.Mesh(geoUnitCyl, lineMat.clone());
     positionTube(t, a, b, rAxis); movePreviewGrp.add(t);
   };
   if (selectedSpecs.length > 0) {
-    for (const s of selectedSpecs) addPrevSeg(s.p1, s.p2);
+    for (const s of selectedSpecs) {
+      addPrevSeg(s.p1, s.p2);
+      if (liveSymAcik && !isSelfMirrorY(s.p1, s.p2)) addPrevSeg(mirrorPtY(s.p1), mirrorPtY(s.p2));
+    }
   } else {
     [grpShared, curMode === 't9' ? grpT9 : grpRev].forEach(g => {
       if (!g.visible) return;
@@ -3224,11 +3380,21 @@ function applyNumericNodeMove() {
 
 function commitMoveNodes(dx, dy, dz) {
   if (!selectedNodes.length) return;
-  const delta = new THREE.Vector3(dx, dy, dz);
-  const origNodePts = selectedNodes.map(sn => sn.pt.clone());
-  const matchesSelected = pt => origNodePts.some(op => op.distanceTo(pt) < 0.045);
+  const movePairs = buildNodeMovePairs(dx, dy, dz);
+  const deltaForPt = pt => {
+    for (const mp of movePairs) if (mp.pt.distanceTo(pt) < 0.045) return mp.d;
+    return null;
+  };
   const onlySelectedBars = selectedSpecs.length > 0;
-  const selKeySet = onlySelectedBars ? new Set(selectedSpecs.map(s => s.selKey)) : null;
+  let selKeySet = onlySelectedBars ? new Set(selectedSpecs.map(s => s.selKey)) : null;
+  if (onlySelectedBars && liveSymAcik) {
+    for (const s of selectedSpecs) {
+      if (!isSelfMirrorY(s.p1, s.p2)) {
+        const twin = findTwinSpecY(s);
+        if (twin) selKeySet.add(twin.selKey);
+      }
+    }
+  }
 
   const sketchMoves = [];
   const existingPromotes = [];
@@ -3239,11 +3405,11 @@ function commitMoveNodes(dx, dy, dz) {
     if (!ch.visible || !ch.userData) return;
     if (ch.userData.p1 && ch.userData.p2 && (ch.userData.isManualBar || ch.userData.isSketchMeridian)) {
       if (onlySelectedBars && !selKeySet.has('sk_' + ch.uuid)) return;
-      const m1 = matchesSelected(ch.userData.p1), m2 = matchesSelected(ch.userData.p2);
-      if (!m1 && !m2) return;
+      const d1 = deltaForPt(ch.userData.p1), d2 = deltaForPt(ch.userData.p2);
+      if (!d1 && !d2) return;
       const prevP1 = ch.userData.p1.clone(), prevP2 = ch.userData.p2.clone();
-      const newP1 = m1 ? prevP1.clone().add(delta) : prevP1.clone();
-      const newP2 = m2 ? prevP2.clone().add(delta) : prevP2.clone();
+      const newP1 = d1 ? prevP1.clone().add(d1) : prevP1.clone();
+      const newP2 = d2 ? prevP2.clone().add(d2) : prevP2.clone();
       ch.userData.p1 = newP1; ch.userData.p2 = newP2;
       if (ch.userData.isTypedMesh) {
         positionTypedBar(ch, newP1, newP2, ch.userData.bW || 0.2, ch.userData.hD || 0.2, 1.0);
@@ -3252,14 +3418,18 @@ function commitMoveNodes(dx, dy, dz) {
       }
       if (ch.userData.isSketchMeridian && Array.isArray(ch.userData.sketchChainPts)) {
         for (const cp of ch.userData.sketchChainPts) {
-          if (matchesSelected(cp)) cp.add(delta);
+          const dc = deltaForPt(cp);
+          if (dc) cp.add(dc);
         }
       }
       sketchMoves.push({ mesh: ch, prevP1, prevP2, newP1, newP2 });
-    } else if (!ch.userData.p1 && ch.isMesh && ch.position && matchesSelected(ch.position)) {
-      const prevPos = ch.position.clone();
-      ch.position.add(delta);
-      dotMoves.push({ mesh: ch, prevPos, newPos: ch.position.clone() });
+    } else if (!ch.userData.p1 && ch.isMesh && ch.position) {
+      const dd = deltaForPt(ch.position);
+      if (dd) {
+        const prevPos = ch.position.clone();
+        ch.position.add(dd);
+        dotMoves.push({ mesh: ch, prevPos, newPos: ch.position.clone() });
+      }
     }
   });
 
@@ -3274,10 +3444,10 @@ function commitMoveNodes(dx, dy, dz) {
         const bk = barKey(b);
         if (onlySelectedBars && !selKeySet.has('ex_' + bk)) continue;
         const p1 = new THREE.Vector3(b[0], b[1], b[2]), p2 = new THREE.Vector3(b[3], b[4], b[5]);
-        const m1 = matchesSelected(p1), m2 = matchesSelected(p2);
-        if (!m1 && !m2) continue;
-        const newP1 = m1 ? p1.clone().add(delta) : p1.clone();
-        const newP2 = m2 ? p2.clone().add(delta) : p2.clone();
+        const d1 = deltaForPt(p1), d2 = deltaForPt(p2);
+        if (!d1 && !d2) continue;
+        const newP1 = d1 ? p1.clone().add(d1) : p1.clone();
+        const newP2 = d2 ? p2.clone().add(d2) : p2.clone();
         const col = getGroupDef(lk).color;
         const sc = b[8] || 0, bW = b[6], hD = b[7], sec = DATA.sec_vocab[b[10]] || '';
         const m = makeTypedBarMesh(newP1, newP2, bW, hD, sc, col);
@@ -3298,22 +3468,630 @@ function commitMoveNodes(dx, dy, dz) {
   const totBars = sketchMoves.length + existingPromotes.length;
   if (!totBars) { showBanner('⚠ Seçili düğümlere bağlı taşınacak çubuk bulunamadı'); return; }
 
-  // Update selectedNodes to their new coordinates so user can keep nudging cleanly!
+  const prevSelectedNodes = selectedNodes.map(sn => ({ key: sn.key, pt: sn.pt.clone() }));
   selectedNodes = selectedNodes.map(sn => {
-    const np = sn.pt.clone().add(delta);
+    const dd = deltaForPt(sn.pt) || new THREE.Vector3(dx, dy, dz);
+    const np = sn.pt.clone().add(dd);
     return { key: nodeKey(np), pt: np };
   });
   nodeMovePickStage = 0; nodeMoveRefPt = null;
   clearMovePreview();
 
   sketchItems.push({
-    type: 'move_nodes', dx, dy, dz, nodeCount: origNodePts.length,
-    sketchMoves, existingPromotes, dotMoves, objs: [], suppressed: []
+    type: 'move_nodes', dx, dy, dz, nodeCount: movePairs.length,
+    prevSelectedNodes, sketchMoves, existingPromotes, dotMoves, objs: [], suppressed: []
   });
   applyLayers(existingPromotes.length > 0);
   if (selectedSpecs.length) refreshSelectedInspectBox();
   renderSelectedNodes();
-  showBanner(`✥ ${origNodePts.length} düğüm (${totBars} bağlı çubuk) taşındı: Δ=(${dx.toFixed(2)}, ${dy.toFixed(2)}, ${dz.toFixed(2)}) m · Ctrl+Z: Geri Al`);
+  showBanner(`✥ ${movePairs.length} düğüm (${totBars} bağlı çubuk${liveSymAcik ? ' · 🪞 Simetri dahil' : ''}) taşındı: Δ=(${dx.toFixed(2)}, ${dy.toFixed(2)}, ${dz.toFixed(2)}) m · Ctrl+Z: Geri Al`);
+}
+
+// =========================================================================
+// ⌖ TEKLA DÖNME MERKEZİ (R) & 🪞 CANLI SİMETRİ / AYNALAMA MOTORU (v23)
+// =========================================================================
+let rotPickAcik = false;
+let rotPivotHideTimer = null;
+
+function showRotPivotAt(pt, durationMs = 2400) {
+  if (!rotPivotReady || !rotPivotSprite) return;
+  rotPivotSprite.position.copy(pt);
+  const sz = Math.max(0.24, Math.min(3.2, pxToWorld(24)));
+  rotPivotSprite.scale.set(sz, sz, 1);
+  rotPivotSprite.visible = true;
+  if (rotPivotHideTimer) { clearTimeout(rotPivotHideTimer); rotPivotHideTimer = null; }
+  if (durationMs > 0) {
+    rotPivotHideTimer = setTimeout(() => {
+      if (dragMode !== 'orbit' && !rotPickAcik) rotPivotSprite.visible = false;
+      rotPivotHideTimer = null;
+    }, durationMs);
+  }
+}
+
+function setRotPickMode(on) {
+  rotPickAcik = !!on;
+  const btn = document.getElementById('btn-rot-top');
+  if (btn) btn.className = 'top-btn' + (rotPickAcik ? ' active-rot' : '');
+  if (rotPickAcik) {
+    dom.style.cursor = 'crosshair';
+    showRotPivotAt(target, 0);
+    showBanner('⌖ Dönme Merkezi Seç (Tekla): Modelde bir düğüme, çubuğa veya yüzeye tıklayın (R / Esc: İptal)');
+  } else {
+    snapSphere.visible = false;
+    const hud = document.getElementById('snap-hud'); if (hud) hud.style.display = 'none';
+    dom.style.cursor = (drawAcik || makasAcik || boxSelectAcik || nodeMoveMode) ? 'crosshair' : 'default';
+    if (drawAcik) showBanner(drawBannerText());
+    else if (makasAcik) showBanner('✂ Kesit Düzlemi: Modele tıklayıp kesit ekleyin · Esc: Çık');
+    else if (boxSelectAcik) showBanner('⬚ Kutu Seçim: Sol sürükleyip kutu çizin · B / Esc: Çık');
+    else if (nodeMoveMode) showBanner('✥ Düğüm Taşı: Pencere çizip düğüm seçin · N / Esc: Çık');
+    else showBanner('');
+  }
+}
+function toggleRotPickMode() { setRotPickMode(!rotPickAcik); }
+
+function applyRotCenterAt(pt) {
+  animGoal = { tx: pt.x, ty: pt.y, tz: pt.z, r: spherical.r, theta: spherical.theta, phi: spherical.phi, fast: true };
+  setRotPickMode(false);
+  showRotPivotAt(pt, 3000);
+  showBanner(`⌖ Dönme merkezi ayarlandı: (${pt.x.toFixed(2)}, ${pt.y.toFixed(2)}, ${pt.z.toFixed(2)} m) · Sol sürükle ile bu nokta etrafında dönün`);
+  setTimeout(() => {
+    if (!rotPickAcik) {
+      if (drawAcik) showBanner(drawBannerText());
+      else showBanner('');
+    }
+  }, 2800);
+}
+
+// --- SYMMETRY & MIRRORING STATE & GEOMETRY PRIMITIVES ---
+let liveSymAcik = false;
+let _inSymMirror = false;
+let mirror2PtMode = false;
+let mirror2PtFirst = null;
+let mirror2PtFirstDot = null;
+
+function mirrorPtY(p) { return new THREE.Vector3(p.x, -p.y, p.z); }
+function mirrorPtPlane(p, pA, nrm) {
+  const d = (p.x - pA.x) * nrm.x + (p.y - pA.y) * nrm.y;
+  return new THREE.Vector3(p.x - 2 * d * nrm.x, p.y - 2 * d * nrm.y, p.z);
+}
+function isSameSeg(a1, a2, b1, b2, tol = 0.09) {
+  return (a1.distanceTo(b1) < tol && a2.distanceTo(b2) < tol) ||
+         (a1.distanceTo(b2) < tol && a2.distanceTo(b1) < tol);
+}
+function isSelfMirrorY(p1, p2, tol = 0.08) {
+  return isSameSeg(p1, p2, mirrorPtY(p1), mirrorPtY(p2), tol);
+}
+function isSelfMirrorPlane(p1, p2, pA, nrm, tol = 0.08) {
+  return isSameSeg(p1, p2, mirrorPtPlane(p1, pA, nrm), mirrorPtPlane(p2, pA, nrm), tol);
+}
+
+function findExistingBarAt(p1, p2, tol = 0.11, includeSuppressed = false) {
+  const roots = [grpShared, curMode === 't9' ? grpT9 : grpRev];
+  for (const g of roots) {
+    for (const c of g.children) {
+      if (!c.userData || !c.userData.bars) continue;
+      const bars = c.userData.bars;
+      const lk = c.userData.layerKey || 'mer';
+      for (let i = 0; i < bars.length; i++) {
+        const b = bars[i];
+        const bk = barKey(b);
+        if (!includeSuppressed && suppressedBarKeys.has(bk)) continue;
+        const e1 = Math.hypot(b[0]-p1.x, b[1]-p1.y, b[2]-p1.z), e2 = Math.hypot(b[3]-p2.x, b[4]-p2.y, b[5]-p2.z);
+        const f1 = Math.hypot(b[0]-p2.x, b[1]-p2.y, b[2]-p2.z), f2 = Math.hypot(b[3]-p1.x, b[4]-p1.y, b[5]-p1.z);
+        if ((e1 < tol && e2 < tol) || (f1 < tol && f2 < tol)) {
+          return { bar: b, bk, layerKey: lk, obj: c, instanceId: i };
+        }
+      }
+    }
+  }
+  return null;
+}
+
+function findSketchBarAt(p1, p2, tol = 0.09, includeDeleted = false) {
+  for (const ch of sketchGrp.children) {
+    if (!ch.userData || !ch.userData.p1 || !ch.userData.p2) continue;
+    if (!ch.userData.isManualBar && !ch.userData.isSketchMeridian) continue;
+    if (!includeDeleted && (ch.userData.deletedByUser || ch.userData.suppressedByFork)) continue;
+    if (isSameSeg(ch.userData.p1, ch.userData.p2, p1, p2, tol)) return ch;
+  }
+  return null;
+}
+
+function findTwinSpecY(spec) {
+  if (!spec || isSelfMirrorY(spec.p1, spec.p2)) return null;
+  const mp1 = mirrorPtY(spec.p1), mp2 = mirrorPtY(spec.p2);
+  const sk = findSketchBarAt(mp1, mp2);
+  if (sk) return extractHitBarSpec({ object: sk });
+  const ex = findExistingBarAt(mp1, mp2, 0.11, false);
+  if (ex) {
+    if (modifiedExistingBars.has(ex.bk)) {
+      const rec = modifiedExistingBars.get(ex.bk);
+      if (rec && rec.mesh && rec.mesh.parent && !rec.mesh.userData.deletedByUser) return extractHitBarSpec({ object: rec.mesh });
+    }
+    return extractHitBarSpec({ object: ex.obj, instanceId: ex.instanceId });
+  }
+  return null;
+}
+
+function findMeridianForkInfoAtPoint(pt) {
+  // 1. Check newly drawn sketch meridians first
+  const seenCid = new Set();
+  for (const ch of sketchGrp.children) {
+    if (!ch.visible || !ch.userData || !ch.userData.isSketchMeridian || !ch.userData.sketchChainPts) continue;
+    const cid = ch.userData.sketchChainId;
+    if (seenCid.has(cid)) continue;
+    seenCid.add(cid);
+    const pr = projectPointOntoPolyline(pt, ch.userData.sketchChainPts);
+    if (pr.pFork.distanceTo(pt) < 0.35) {
+      const pts = ch.userData.sketchChainPts;
+      return {
+        isSketch: true, sketchChainId: cid, sketchItem: ch.userData.sketchItem,
+        pts, pTop: pts[0], pBot: pts[pts.length - 1],
+        pFork: pr.pFork, snappedNode: pr.snappedNode
+      };
+    }
+  }
+  // 2. Check existing shell meridians
+  const shellBars = getActiveShellBars(false);
+  let bestB = null, bestD = 0.40;
+  const ab = new THREE.Vector3(), ap = new THREE.Vector3(), q = new THREE.Vector3();
+  for (const item of shellBars) {
+    if (item.layerKey !== 'mer') continue;
+    const b = item.b;
+    const a = new THREE.Vector3(b[0], b[1], b[2]), c = new THREE.Vector3(b[3], b[4], b[5]);
+    ab.subVectors(c, a); const L2 = ab.lengthSq(); if (L2 < 1e-6) continue;
+    ap.subVectors(pt, a); const t = Math.max(0, Math.min(1, ap.dot(ab) / L2));
+    q.copy(a).addScaledVector(ab, t);
+    const d = q.distanceTo(pt);
+    if (d < bestD) { bestD = d; bestB = b; }
+  }
+  if (bestB) {
+    const ch = traceExistingMeridianChain(bestB);
+    const pr = projectPointOntoPolyline(pt, ch.pts);
+    return {
+      isSketch: false, bars: ch.bars, pts: ch.pts, pTop: ch.pTop, pBot: ch.pBot,
+      pFork: pr.pFork, snappedNode: pr.snappedNode
+    };
+  }
+  return null;
+}
+
+function createMirroredSketchClone(srcObj, mp1, mp2, objsOut) {
+  const ud = srcObj.userData || {};
+  const grps = [...getMeshGroups(srcObj)];
+  const g0 = grps[0] || 'mer';
+  if (!grps.length) ensureGrupsuzGroup();
+  const col = grps.length ? getGroupDef(grps[0]).color : '#94a3b8';
+  const r = ud.barRadius || 0.12;
+  const bW = ud.bW || r * 2, hD = ud.hD || r * 2, sc = ud.shapeCode || 0;
+  const m = ud.isTypedMesh
+    ? makeTypedBarMesh(mp1, mp2, bW, hD, sc, col)
+    : makeTubeBetween(mp1, mp2, r, col);
+  m.userData = {
+    pickable: true,
+    isManualBar: !ud.isSketchMeridian,
+    isSketchMeridian: !!ud.isSketchMeridian,
+    isTypedMesh: !!ud.isTypedMesh,
+    isForkLeg: !!ud.isForkLeg,
+    groups: grps, groupKey: g0,
+    sec: ud.sec || 'O_140x6,0', shapeCode: sc, bW, hD, barRadius: r,
+    kindLabel: ud.kindLabel || 'Çubuk',
+    p1: mp1.clone(), p2: mp2.clone()
+  };
+  const d1 = new THREE.Mesh(new THREE.SphereGeometry(Math.min(0.065, r * 0.9), 10, 10), new THREE.MeshBasicMaterial({ color: col }));
+  d1.position.copy(mp1); d1.userData = { isJointDot: true, groups: [...grps], groupKey: g0 };
+  const d2 = new THREE.Mesh(new THREE.SphereGeometry(Math.min(0.065, r * 0.9), 10, 10), new THREE.MeshBasicMaterial({ color: col }));
+  d2.position.copy(mp2); d2.userData = { isJointDot: true, groups: [...grps], groupKey: g0 };
+  sketchGrp.add(m, d1, d2);
+  if (objsOut) objsOut.push(m, d1, d2);
+  return m;
+}
+
+function updateSymUI() {
+  const topBtn = document.getElementById('btn-sym-top');
+  if (topBtn) {
+    topBtn.className = 'top-btn' + (liveSymAcik ? ' active-sym' : '');
+    topBtn.textContent = liveSymAcik ? '🪞 Simetri AÇIK' : '🪞 Simetri';
+  }
+  const subBtn = document.getElementById('ms-live');
+  if (subBtn) {
+    subBtn.textContent = liveSymAcik ? '🪞 Canlı Simetri: AÇIK ✓' : '🪞 Canlı Simetri: Kapalı';
+    subBtn.style.background = liveSymAcik ? 'rgba(13,148,136,0.22)' : '';
+    subBtn.style.color = liveSymAcik ? '#0f766e' : '';
+  }
+  symAxisGrp.visible = liveSymAcik;
+  updateSymHalfCounts();
+}
+
+function updateSymHalfCounts() {
+  const bPos = document.getElementById('ms-sync-pos');
+  const bNeg = document.getElementById('ms-sync-neg');
+  if (!bPos || !bNeg) return;
+  let cPos = 0, cNeg = 0;
+  // Count active edits on Y+ vs Y- so user ALWAYS sees which half holds their work!
+  const roots = [grpShared, curMode === 't9' ? grpT9 : grpRev];
+  if (suppressedBarKeys.size > 0) {
+    const seen = new Set();
+    for (const g of roots) {
+      for (const c of g.children) {
+        if (!c.userData || !c.userData.bars) continue;
+        for (const b of c.userData.bars) {
+          const bk = barKey(b);
+          if (suppressedBarKeys.has(bk) && !seen.has(bk)) {
+            seen.add(bk);
+            const my = 0.5 * (b[1] + b[4]);
+            if (my > 0.05) cPos++; else if (my < -0.05) cNeg++;
+          }
+        }
+      }
+    }
+  }
+  modifiedExistingBars.forEach(rec => {
+    if (rec.mesh && rec.mesh.userData && rec.mesh.userData.deletedByUser) return;
+    const my = 0.5 * (rec.origBar[1] + rec.origBar[4]);
+    if (my > 0.05) cPos++; else if (my < -0.05) cNeg++;
+  });
+  sketchGrp.children.forEach(ch => {
+    if (!ch.userData || !ch.userData.p1 || !ch.userData.p2) return;
+    if (ch.userData.isModifiedExisting || ch.userData.deletedByUser || ch.userData.suppressedByFork) return;
+    if (!ch.userData.isManualBar && !ch.userData.isSketchMeridian) return;
+    const my = 0.5 * (ch.userData.p1.y + ch.userData.p2.y);
+    if (my > 0.05) cPos++; else if (my < -0.05) cNeg++;
+  });
+  bPos.textContent = cPos > 0 ? `⇄ Sağ (Y+) → Sol (${cPos})` : '⇄ Sağ (Y+) → Sol (Y-)';
+  bNeg.textContent = cNeg > 0 ? `⇄ Sol (Y-) → Sağ (${cNeg})` : '⇄ Sol (Y-) → Sağ (Y+)';
+  bPos.style.fontWeight = (cPos > cNeg && cPos > 0) ? '700' : '';
+  bNeg.style.fontWeight = (cNeg > cPos && cNeg > 0) ? '700' : '';
+}
+
+function toggleLiveSym() {
+  liveSymAcik = !liveSymAcik;
+  updateSymUI();
+  showBanner(liveSymAcik
+    ? '🪞 Canlı Simetri (Y=0) AÇIK: Bundan sonra yaptığınız her ekleme, silme, düğüm taşıma ve kesit düzenlemesi karşı yarıya eş zamanlı aynalanır! (Y: Kapat)'
+    : '🪞 Canlı Simetri kapatıldı · Tek taraflı serbest düzenleme modundasınız');
+  setTimeout(() => { if (drawAcik && !rotPickAcik) showBanner(drawBannerText()); }, 3400);
+}
+
+// One-click Full Half Mirror Sync (Sağ Y+ → Sol Y- OR Sol Y- → Sağ Y+) with atomic Ctrl+Z rollback!
+function syncHalfSymmetry(srcSign) {
+  const objs = [], newlySuppressed = [], unsuppressed = [], hiddenSketchObjs = [], existingPromotes = [], prevModifiedSnapshots = [];
+  const srcLabel = srcSign > 0 ? 'Sağ (Y+)' : 'Sol (Y-)';
+  const dstLabel = srcSign > 0 ? 'Sol (Y-)' : 'Sağ (Y+)';
+
+  // Fast lookup map of all existing bars in active mode
+  const allExist = [];
+  const existGrid = new Map();
+  const gKey = (x, y, z) => `${Math.round(x*2)}_${Math.round(y*2)}_${Math.round(z*2)}`;
+  const roots = [grpShared, curMode === 't9' ? grpT9 : grpRev];
+  for (const g of roots) {
+    for (const c of g.children) {
+      if (!c.userData || !c.userData.bars) continue;
+      const lk = c.userData.layerKey || 'mer';
+      for (const b of c.userData.bars) {
+        const bk = barKey(b);
+        const mx = 0.5*(b[0]+b[3]), my = 0.5*(b[1]+b[4]), mz = 0.5*(b[2]+b[5]);
+        const ent = { bar: b, bk, layerKey: lk, mx, my, mz };
+        allExist.push(ent);
+        const k = gKey(mx, my, mz);
+        if (!existGrid.has(k)) existGrid.set(k, []);
+        existGrid.get(k).push(ent);
+      }
+    }
+  }
+  const findMirExist = b => {
+    const mp1x = b[0], mp1y = -b[1], mp1z = b[2];
+    const mp2x = b[3], mp2y = -b[4], mp2z = b[5];
+    const mmx = 0.5*(mp1x+mp2x), mmy = 0.5*(mp1y+mp2y), mmz = 0.5*(mp1z+mp2z);
+    for (let dx = -1; dx <= 1; dx++) for (let dy = -1; dy <= 1; dy++) for (let dz = -1; dz <= 1; dz++) {
+      const arr = existGrid.get(`${Math.round(mmx*2)+dx}_${Math.round(mmy*2)+dy}_${Math.round(mmz*2)+dz}`);
+      if (!arr) continue;
+      for (const e of arr) {
+        const eb = e.bar;
+        const d1 = Math.hypot(eb[0]-mp1x, eb[1]-mp1y, eb[2]-mp1z), d2 = Math.hypot(eb[3]-mp2x, eb[4]-mp2y, eb[5]-mp2z);
+        const f1 = Math.hypot(eb[0]-mp2x, eb[1]-mp2y, eb[2]-mp2z), f2 = Math.hypot(eb[3]-mp1x, eb[4]-mp1y, eb[5]-mp1z);
+        if ((d1 < 0.11 && d2 < 0.11) || (f1 < 0.11 && f2 < 0.11)) return e;
+      }
+    }
+    return null;
+  };
+
+  // 1. Clean destination-side added sketch bars so re-syncing NEVER duplicates!
+  sketchGrp.children.forEach(ch => {
+    if (!ch.userData || !ch.userData.p1 || !ch.userData.p2) return;
+    if (ch.userData.isModifiedExisting || ch.userData.deletedByUser || ch.userData.suppressedByFork) return;
+    if (!ch.userData.isManualBar && !ch.userData.isSketchMeridian) return;
+    if (isSelfMirrorY(ch.userData.p1, ch.userData.p2)) return;
+    const my = 0.5 * (ch.userData.p1.y + ch.userData.p2.y);
+    if (my * srcSign < -0.05) {
+      ch.userData.deletedByUser = true; ch.visible = false;
+      hiddenSketchObjs.push(ch);
+    }
+  });
+
+  // 2. Sync existing bar deletions (suppressedBarKeys) strictly from source side -> destination side!
+  const seenBk = new Set();
+  for (const ent of allExist) {
+    if (seenBk.has(ent.bk)) continue;
+    seenBk.add(ent.bk);
+    if (ent.my * srcSign <= 0.05) continue;
+    const mir = findMirExist(ent.bar);
+    if (!mir || mir.bk === ent.bk) continue;
+    const srcSup = suppressedBarKeys.has(ent.bk);
+    const dstSup = suppressedBarKeys.has(mir.bk);
+    if (srcSup && !dstSup) {
+      suppressedBarKeys.add(mir.bk); newlySuppressed.push(mir.bk);
+    } else if (!srcSup && dstSup) {
+      suppressedBarKeys.delete(mir.bk); unsuppressed.push(mir.bk);
+    }
+  }
+
+  // 3. Sync modified existing bars (moved joints, profile changes, group changes) from source -> destination!
+  const srcModEntries = [];
+  modifiedExistingBars.forEach((rec, bk) => {
+    if (rec.mesh && rec.mesh.userData && rec.mesh.userData.deletedByUser) return;
+    const my = 0.5 * (rec.origBar[1] + rec.origBar[4]);
+    if (my * srcSign > 0.05) srcModEntries.push({ bk, rec });
+  });
+  for (const { rec } of srcModEntries) {
+    const mir = findMirExist(rec.origBar);
+    if (!mir) continue;
+    const mp1 = mirrorPtY(rec.mesh.userData.p1);
+    const mp2 = mirrorPtY(rec.mesh.userData.p2);
+    if (modifiedExistingBars.has(mir.bk)) {
+      const dRec = modifiedExistingBars.get(mir.bk);
+      const dm = dRec.mesh;
+      prevModifiedSnapshots.push({
+        bk: mir.bk, mesh: dm,
+        prevP1: dm.userData.p1.clone(), prevP2: dm.userData.p2.clone(),
+        prevGroups: [...dRec.groups], prevSec: dRec.sec, prevShape: dRec.shapeCode,
+        prevBW: dRec.bW, prevHD: dRec.hD, prevDeleted: !!dm.userData.deletedByUser
+      });
+      dm.userData.deletedByUser = false; dm.visible = true;
+      dm.userData.p1 = mp1; dm.userData.p2 = mp2;
+      dm.userData.sec = rec.sec; dm.userData.shapeCode = rec.shapeCode;
+      dm.userData.bW = rec.bW; dm.userData.hD = rec.hD;
+      dm.userData.barRadius = Math.max(rec.bW, rec.hD) * 0.5;
+      dm.geometry = GEOS[(rec.shapeCode === 1 || rec.shapeCode === 2) ? rec.shapeCode : 0];
+      setMeshGroups(dm, [...rec.groups]);
+      positionTypedBar(dm, mp1, mp2, rec.bW, rec.hD, 1.0);
+      dRec.groups = [...rec.groups]; dRec.sec = rec.sec; dRec.shapeCode = rec.shapeCode; dRec.bW = rec.bW; dRec.hD = rec.hD;
+    } else {
+      const grps = [...rec.groups];
+      if (!grps.length) ensureGrupsuzGroup();
+      const col = grps.length ? getGroupDef(grps[0]).color : '#94a3b8';
+      const dm = makeTypedBarMesh(mp1, mp2, rec.bW, rec.hD, rec.shapeCode, col);
+      dm.userData = {
+        pickable: true, isManualBar: true, isModifiedExisting: true, isTypedMesh: true,
+        origBarKey: mir.bk, origBar: mir.bar, origLayerKey: mir.layerKey,
+        groups: grps, groupKey: grps[0] || 'grupsuz',
+        sec: rec.sec, shapeCode: rec.shapeCode, bW: rec.bW, hD: rec.hD,
+        barRadius: Math.max(rec.bW, rec.hD) * 0.5,
+        kindLabel: ROLE_TR[mir.bar[9]] || 'Çubuk', p1: mp1, p2: mp2
+      };
+      sketchGrp.add(dm);
+      modifiedExistingBars.set(mir.bk, { mesh: dm, origBar: mir.bar, origLayerKey: mir.layerKey, groups: grps, sec: rec.sec, bW: rec.bW, hD: rec.hD, shapeCode: rec.shapeCode, roleIdx: mir.bar[9] });
+      existingPromotes.push({ bk: mir.bk, mesh: dm });
+    }
+  }
+
+  // 4. Mirror ALL visible added sketch bars (meridians, V-forks, rings, diagonals, manual bars) from source -> destination!
+  // Preserve sketchChainId grouping so mirrored meridians remain forkable/selectable as chains!
+  const chainMap = new Map();
+  const srcAdded = [];
+  sketchGrp.children.forEach(ch => {
+    if (!ch.userData || !ch.userData.p1 || !ch.userData.p2) return;
+    if (ch.userData.isModifiedExisting || ch.userData.deletedByUser || ch.userData.suppressedByFork) return;
+    if (!ch.userData.isManualBar && !ch.userData.isSketchMeridian) return;
+    if (isSelfMirrorY(ch.userData.p1, ch.userData.p2)) return;
+    const my = 0.5 * (ch.userData.p1.y + ch.userData.p2.y);
+    if (my * srcSign > 0.05) srcAdded.push(ch);
+  });
+  const syncItem = {
+    type: 'sym_sync', srcSign, objs, suppressed: newlySuppressed, unsuppressed,
+    hiddenSketchObjs, existingPromotes, prevModifiedSnapshots
+  };
+  let nCloned = 0;
+  for (const ch of srcAdded) {
+    const mp1 = mirrorPtY(ch.userData.p1), mp2 = mirrorPtY(ch.userData.p2);
+    const clone = createMirroredSketchClone(ch, mp1, mp2, objs);
+    if (ch.userData.isSketchMeridian && ch.userData.sketchChainId) {
+      const oldCid = ch.userData.sketchChainId;
+      if (!chainMap.has(oldCid)) {
+        const newPts = Array.isArray(ch.userData.sketchChainPts) ? ch.userData.sketchChainPts.map(mirrorPtY) : [mp1.clone(), mp2.clone()];
+        chainMap.set(oldCid, { cid: sketchChainSeq++, pts: newPts });
+      }
+      const cm = chainMap.get(oldCid);
+      clone.userData.sketchChainId = cm.cid;
+      clone.userData.sketchChainPts = cm.pts;
+      clone.userData.sketchItem = syncItem;
+    }
+    nCloned++;
+  }
+
+  const totChanges = nCloned + newlySuppressed.length + unsuppressed.length + existingPromotes.length + prevModifiedSnapshots.length + hiddenSketchObjs.length;
+  if (!totChanges) {
+    showBanner(`ℹ ${srcLabel} ile ${dstLabel} arasında aktarılacak yeni fark bulunamadı`);
+    return;
+  }
+  sketchItems.push(syncItem);
+  applyLayers(newlySuppressed.length > 0 || unsuppressed.length > 0 || existingPromotes.length > 0);
+  showBanner(`🪞 ${srcLabel} → ${dstLabel} tam simetri eşitlendi (${nCloned} yeni çubuk · ${existingPromotes.length + prevModifiedSnapshots.length} düzenleme · ${newlySuppressed.length} silme) · Ctrl+Z: Geri Al`);
+}
+
+// Mirror ONLY currently selected bars across Y = 0!
+function mirrorSelectedAcrossY0() {
+  if (!selectedSpecs.length) {
+    showBanner('⚠ Önce aynalamak istediğiniz kaburga/çubukları seçin (tıklayın veya ⬚ Kutu Seç B)');
+    return;
+  }
+  const objs = [], existingPromotes = [], prevModifiedSnapshots = [], unsuppressed = [];
+  let nNew = 0, nMod = 0;
+  const syncItem = {
+    type: 'sym_sync', srcSign: 0, objs, suppressed: [], unsuppressed,
+    hiddenSketchObjs: [], existingPromotes, prevModifiedSnapshots
+  };
+  for (const s of selectedSpecs) {
+    if (isSelfMirrorY(s.p1, s.p2)) continue;
+    const mp1 = mirrorPtY(s.p1), mp2 = mirrorPtY(s.p2);
+    if (s.isSketch && s.obj && s.obj.userData.isModifiedExisting && s.obj.userData.origBar) {
+      const mir = findExistingBarAt(mirrorPtY(new THREE.Vector3(s.obj.userData.origBar[0], s.obj.userData.origBar[1], s.obj.userData.origBar[2])),
+                                    mirrorPtY(new THREE.Vector3(s.obj.userData.origBar[3], s.obj.userData.origBar[4], s.obj.userData.origBar[5])), 0.11, true);
+      if (mir) {
+        if (suppressedBarKeys.has(mir.bk)) { suppressedBarKeys.delete(mir.bk); unsuppressed.push(mir.bk); }
+        const rec = modifiedExistingBars.get(s.origBarKey);
+        if (rec) {
+          if (modifiedExistingBars.has(mir.bk)) {
+            const dRec = modifiedExistingBars.get(mir.bk), dm = dRec.mesh;
+            prevModifiedSnapshots.push({
+              bk: mir.bk, mesh: dm,
+              prevP1: dm.userData.p1.clone(), prevP2: dm.userData.p2.clone(),
+              prevGroups: [...dRec.groups], prevSec: dRec.sec, prevShape: dRec.shapeCode,
+              prevBW: dRec.bW, prevHD: dRec.hD, prevDeleted: !!dm.userData.deletedByUser
+            });
+            dm.userData.deletedByUser = false; dm.visible = true;
+            dm.userData.p1 = mp1; dm.userData.p2 = mp2;
+            dm.userData.sec = rec.sec; dm.userData.shapeCode = rec.shapeCode; dm.userData.bW = rec.bW; dm.userData.hD = rec.hD;
+            dm.geometry = GEOS[(rec.shapeCode === 1 || rec.shapeCode === 2) ? rec.shapeCode : 0];
+            setMeshGroups(dm, [...rec.groups]);
+            positionTypedBar(dm, mp1, mp2, rec.bW, rec.hD, 1.0);
+            dRec.groups = [...rec.groups]; dRec.sec = rec.sec; dRec.shapeCode = rec.shapeCode; dRec.bW = rec.bW; dRec.hD = rec.hD;
+          } else {
+            const grps = [...rec.groups];
+            const col = grps.length ? getGroupDef(grps[0]).color : '#94a3b8';
+            const dm = makeTypedBarMesh(mp1, mp2, rec.bW, rec.hD, rec.shapeCode, col);
+            dm.userData = {
+              pickable: true, isManualBar: true, isModifiedExisting: true, isTypedMesh: true,
+              origBarKey: mir.bk, origBar: mir.bar, origLayerKey: mir.layerKey,
+              groups: grps, groupKey: grps[0] || 'grupsuz',
+              sec: rec.sec, shapeCode: rec.shapeCode, bW: rec.bW, hD: rec.hD,
+              barRadius: Math.max(rec.bW, rec.hD) * 0.5,
+              kindLabel: ROLE_TR[mir.bar[9]] || 'Çubuk', p1: mp1, p2: mp2
+            };
+            sketchGrp.add(dm);
+            modifiedExistingBars.set(mir.bk, { mesh: dm, origBar: mir.bar, origLayerKey: mir.layerKey, groups: grps, sec: rec.sec, bW: rec.bW, hD: rec.hD, shapeCode: rec.shapeCode, roleIdx: mir.bar[9] });
+            existingPromotes.push({ bk: mir.bk, mesh: dm });
+          }
+          nMod++;
+        }
+      }
+    } else if (s.isSketch && s.obj) {
+      if (!findSketchBarAt(mp1, mp2)) {
+        const clone = createMirroredSketchClone(s.obj, mp1, mp2, objs);
+        if (clone.userData.isSketchMeridian) clone.userData.sketchItem = syncItem;
+        nNew++;
+      }
+    } else if (!s.isSketch && s.bar) {
+      const mir = findExistingBarAt(mp1, mp2, 0.11, true);
+      if (mir && suppressedBarKeys.has(mir.bk)) {
+        suppressedBarKeys.delete(mir.bk); unsuppressed.push(mir.bk); nMod++;
+      }
+    }
+  }
+  if (!nNew && !nMod) {
+    showBanner('ℹ Seçili elemanların Y=0 simetriği zaten mevcut (veya eksen üzerinde)');
+    return;
+  }
+  sketchItems.push(syncItem);
+  applyLayers(existingPromotes.length > 0 || unsuppressed.length > 0);
+  showBanner(`🪞 Seçili kaburgadan ${nNew} yeni çubuk + ${nMod} düzenleme Y=0 karşısına aynalandı! (Ctrl+Z: Geri Al)`);
+}
+
+// --- CUSTOM 2-POINT VERTICAL MIRROR PLANE (FOR ANY LOCAL ANGLED RIB!) ---
+function clearMirror2PtPreview() {
+  while (mirrorPreviewGrp.children.length) {
+    const c = mirrorPreviewGrp.children.pop();
+    if (c.geometry && c.geometry !== geoUnitCyl && c.geometry !== geoNodeCore) c.geometry.dispose();
+    if (c.material) c.material.dispose();
+  }
+}
+function cancelMirror2Pt() {
+  mirror2PtMode = false;
+  mirror2PtFirst = null;
+  if (mirror2PtFirstDot) { sketchGrp.remove(mirror2PtFirstDot); mirror2PtFirstDot = null; }
+  clearMirror2PtPreview();
+  const btn = document.getElementById('ms-plane2');
+  if (btn) { btn.style.background = ''; btn.style.color = ''; }
+}
+function toggleCustomMirror2Pt() {
+  if (mirror2PtMode) {
+    cancelMirror2Pt();
+    if (drawAcik) showBanner(drawBannerText());
+    return;
+  }
+  if (!selectedSpecs.length) {
+    showBanner('⚠ Önce 2-Nokta düzlemden aynalamak istediğiniz çubukları seçin (tıklayın veya ⬚ Kutu Seç B)');
+    return;
+  }
+  mirror2PtMode = true;
+  mirror2PtFirst = null;
+  const btn = document.getElementById('ms-plane2');
+  if (btn) { btn.style.background = 'rgba(13,148,136,0.24)'; btn.style.color = '#0f766e'; }
+  showBanner(`📐 2-Nokta Aynala (1/2 · ${selectedSpecs.length} seçili): Yerel simetri düzleminin 1. noktasını tıklayın (Esc: İptal)`);
+}
+function updateMirror2PtPreview(pA, pB) {
+  clearMirror2PtPreview();
+  const dx = pB.x - pA.x, dy = pB.y - pA.y, L = Math.hypot(dx, dy);
+  if (L < 0.08) return;
+  const nrm = new THREE.Vector3(-dy / L, dx / L, 0);
+  const rAxis = Math.max(0.016, Math.min(0.042, pxToWorld(2.0)));
+  const axisMat = new THREE.MeshBasicMaterial({ color: 0x00f5ff, depthTest: false, transparent: true, opacity: 0.95 });
+  const ghostMat = new THREE.MeshBasicMaterial({ color: 0x14b8a6, depthTest: false, transparent: true, opacity: 0.85, clippingPlanes: CLIP_PLANES });
+  // Draw extended cyan mirror axis line
+  const dir = new THREE.Vector3(dx / L, dy / L, 0);
+  const extA = pA.clone().addScaledVector(dir, -4.0), extB = pB.clone().addScaledVector(dir, 4.0);
+  const axTube = new THREE.Mesh(geoUnitCyl, axisMat);
+  positionTube(axTube, extA, extB, rAxis * 1.15);
+  mirrorPreviewGrp.add(axTube);
+  for (const s of selectedSpecs) {
+    if (isSelfMirrorPlane(s.p1, s.p2, pA, nrm)) continue;
+    const mp1 = mirrorPtPlane(s.p1, pA, nrm), mp2 = mirrorPtPlane(s.p2, pA, nrm);
+    const gt = new THREE.Mesh(geoUnitCyl, ghostMat.clone());
+    positionTube(gt, mp1, mp2, rAxis);
+    mirrorPreviewGrp.add(gt);
+  }
+}
+function commitCustomMirror2Pt(pA, pB) {
+  const dx = pB.x - pA.x, dy = pB.y - pA.y, L = Math.hypot(dx, dy);
+  cancelMirror2Pt();
+  if (L < 0.08 || !selectedSpecs.length) return;
+  const nrm = new THREE.Vector3(-dy / L, dx / L, 0);
+  const objs = [];
+  let nNew = 0;
+  const syncItem = {
+    type: 'sym_sync', srcSign: 0, objs, suppressed: [], unsuppressed: [],
+    hiddenSketchObjs: [], existingPromotes: [], prevModifiedSnapshots: []
+  };
+  const addBarFromSpec = (s, mp1, mp2) => {
+    if (findSketchBarAt(mp1, mp2) || findExistingBarAt(mp1, mp2, 0.09, false)) return false;
+    const fakeSrc = s.isSketch && s.obj ? s.obj : {
+      userData: {
+        isManualBar: true, isTypedMesh: true, groups: [...s.groups], groupKey: s.groups[0] || 'mer',
+        sec: s.sec, shapeCode: s.shapeCode, bW: s.bW, hD: s.hD, barRadius: Math.max(s.bW, s.hD) * 0.5,
+        kindLabel: s.kindLabel || 'Aynalanan Çubuk'
+      }
+    };
+    const clone = createMirroredSketchClone(fakeSrc, mp1, mp2, objs);
+    if (clone.userData.isSketchMeridian) clone.userData.sketchItem = syncItem;
+    return true;
+  };
+  for (const s of selectedSpecs) {
+    if (isSelfMirrorPlane(s.p1, s.p2, pA, nrm)) continue;
+    const mp1 = mirrorPtPlane(s.p1, pA, nrm), mp2 = mirrorPtPlane(s.p2, pA, nrm);
+    if (addBarFromSpec(s, mp1, mp2)) {
+      nNew++;
+      if (liveSymAcik && !isSelfMirrorY(mp1, mp2)) {
+        if (addBarFromSpec(s, mirrorPtY(mp1), mirrorPtY(mp2))) nNew++;
+      }
+    }
+  }
+  if (!nNew) {
+    showBanner('ℹ Seçili elemanların bu düzleme göre simetriği zaten mevcut');
+    return;
+  }
+  sketchItems.push(syncItem);
+  applyLayers(false);
+  showBanner(`📐 2-Nokta düzlemden ${nNew} çubuk aynalandı${liveSymAcik ? ' (+ 🪞 Y=0 simetriği)' : ''}! (Ctrl+Z: Geri Al)`);
 }
 
 function matchPropsAtEvent(e) {
@@ -3408,10 +4186,10 @@ function toggleWeaveSelection(e) {
   showBanner(drawBannerText());
 }
 
-function commitWeaveSelected() {
-  if (weaveSelected.length < 2) { showBanner('⚠ En az 2 meridyen seçin'); return; }
-  const chains = weaveSelected.map(w => ({ pts: w.pts, bars: w.bars, pTop: w.pTop, pBot: w.pBot }));
-  clearWeaveSelection();
+function commitWeaveSelected(overrideChains = null) {
+  const chains = overrideChains || weaveSelected.map(w => ({ pts: w.pts, bars: w.bars, pTop: w.pTop, pBot: w.pBot }));
+  if (chains.length < 2) { showBanner('⚠ En az 2 meridyen seçin'); return; }
+  if (!overrideChains) clearWeaveSelection();
 
   const objs = [], newlySuppressed = [];
   const shellBars = getActiveShellBars(false);
@@ -3444,8 +4222,21 @@ function commitWeaveSelected() {
     totR += res.nR; totD += res.nD;
   }
   sketchItems.push({ type: 'weave', chains, nR: totR, nD: totD, objs, suppressed: newlySuppressed });
+  let symTag = '';
+  if (liveSymAcik && !_inSymMirror) {
+    const avgY = chains.reduce((s, c) => s + c.pTop.y, 0) / chains.length;
+    if (Math.abs(avgY) > 0.20) {
+      const mirChains = chains.map(c => ({ pts: c.pts.map(mirrorPtY), pTop: mirrorPtY(c.pTop), pBot: mirrorPtY(c.pBot) }));
+      const prevLen = sketchItems.length;
+      try { _inSymMirror = true; commitWeaveSelected(mirChains); } finally { _inSymMirror = false; }
+      if (sketchItems.length > prevLen) {
+        sketchItems[sketchItems.length - 1].symTwinOfPrev = true;
+        symTag = ' + 🪞 Simetriği';
+      }
+    }
+  }
   applyLayers(newlySuppressed.length > 0);
-  showBanner(`🕸 ${chains.length} seçili meridyen arası tamamlandı: ${totR} yatay halka + ${totD} X-çapraz örüldü! (Ctrl+Z: Geri Al)`);
+  if (!_inSymMirror) showBanner(`🕸 ${chains.length} seçili meridyen arası tamamlandı: ${totR} yatay halka + ${totD} X-çapraz örüldü${symTag}! (Ctrl+Z: Geri Al)`);
 }
 
 let sketchChainSeq = 1;
@@ -3597,8 +4388,28 @@ function commitKnifeMeridian(sl, labelTag, refPts) {
     info = ` · ${rL.nR+rR.nR} yatay halka + ${rL.nD+rR.nD} çapraz otomatik örüldü`;
   }
   sketchItems.push(itemObj);
+  let symTag = '';
+  if (liveSymAcik && !_inSymMirror) {
+    const maxAbsY = Math.max(...pts.map(p => Math.abs(p.y)));
+    if (maxAbsY > 0.15) {
+      const mirSl = {
+        pts: pts.map(mirrorPtY),
+        nrm: new THREE.Vector3(nrm.x, -nrm.y, 0),
+        pTop: mirrorPtY(pTop),
+        pBot: mirrorPtY(pBot),
+        deg: (360 - deg) % 360,
+        evalPtAtZ: sl.evalPtAtZ ? (zk => mirrorPtY(sl.evalPtAtZ(zk))) : null
+      };
+      const prevLen = sketchItems.length;
+      try { _inSymMirror = true; commitKnifeMeridian(mirSl, labelTag, (refPts || []).map(mirrorPtY)); } finally { _inSymMirror = false; }
+      if (sketchItems.length > prevLen) {
+        sketchItems[sketchItems.length - 1].symTwinOfPrev = true;
+        symTag = ' + 🪞 Simetriği';
+      }
+    }
+  }
   applyLayers(newlySuppressed.length > 0);
-  showBanner(`🔪 ${labelTag} oluştu (düşey düzlem ${deg.toFixed(1)}° · ${pts.length} düğüm)${info}`);
+  if (!_inSymMirror) showBanner(`🔪 ${labelTag} oluştu (düşey düzlem ${deg.toFixed(1)}° · ${pts.length} düğüm)${info}${symTag}`);
 }
 
 // --- TRACE AN EXISTING MERIDIAN CHAIN FROM A CLICKED BAR ---
@@ -3721,8 +4532,19 @@ function buildBetweenMeridians(chainA, chainB, N) {
     }
   }
   sketchItems.push(item);
+  let symTag = '';
+  if (liveSymAcik && !_inSymMirror && Math.abs(0.5 * (chainA.pTop.y + chainB.pTop.y)) > 0.25) {
+    const mirA = { pts: chainA.pts.map(mirrorPtY), pTop: mirrorPtY(chainA.pTop), pBot: mirrorPtY(chainA.pBot) };
+    const mirB = { pts: chainB.pts.map(mirrorPtY), pTop: mirrorPtY(chainB.pTop), pBot: mirrorPtY(chainB.pBot) };
+    const prevLen = sketchItems.length;
+    try { _inSymMirror = true; buildBetweenMeridians(mirA, mirB, N); } finally { _inSymMirror = false; }
+    if (sketchItems.length > prevLen) {
+      sketchItems[sketchItems.length - 1].symTwinOfPrev = true;
+      symTag = ' + 🪞 Simetriği';
+    }
+  }
   applyLayers(false);
-  showBanner(`⊞ İki meridyen arasına ${N} yeni kabuk meridyeni + ${totR} halka + ${totD} çapraz örüldü! (−/+ ile sayıyı canlı değiştirebilirsiniz)`);
+  if (!_inSymMirror) showBanner(`⊞ İki meridyen arasına ${N} yeni kabuk meridyeni + ${totR} halka + ${totD} çapraz örüldü${symTag}! (−/+ ile sayıyı canlı değiştirebilirsiniz)`);
 }
 
 function stepBetweenN(delta) {
@@ -3743,27 +4565,46 @@ function deleteExistingMeridianOrBar(e) {
   if (!hits.length) return;
   const obj = hits[0].object;
   if (obj.userData && obj.userData.isSketchMeridian && obj.userData.sketchItem) {
-    const it = obj.userData.sketchItem;
-    const idx = sketchItems.indexOf(it);
-    if (idx >= 0) {
-      it.objs.forEach(o => sketchGrp.remove(o));
-      sketchItems.splice(idx, 1);
-      if (it.suppressed && it.suppressed.length) {
-        for (const bk of it.suppressed) suppressedBarKeys.delete(bk);
-        applyLayers(true);
-      } else {
-        applyLayers(false);
+    const targetObjs = [], suppressed = [];
+    const seenObj = new Set();
+    const cid = obj.userData.sketchChainId;
+    const hideOne = o => {
+      if (!o || seenObj.has(o.uuid)) return;
+      seenObj.add(o.uuid);
+      o.userData.deletedByUser = true; o.visible = false;
+      targetObjs.push(o);
+    };
+    const toHide = delWholeChain
+      ? obj.userData.sketchItem.objs.filter(o => o.userData && o.userData.sketchChainId === cid && (o.userData.isSketchMeridian || o.userData.isManualBar) && !o.userData.deletedByUser)
+      : [obj];
+    for (const m of toHide) {
+      hideOne(m);
+      if (liveSymAcik && !_inSymMirror && m.userData.p1 && m.userData.p2 && !isSelfMirrorY(m.userData.p1, m.userData.p2)) {
+        const twin = findSketchBarAt(mirrorPtY(m.userData.p1), mirrorPtY(m.userData.p2));
+        if (twin) hideOne(twin);
       }
-      showBanner('✕ Eklediğiniz meridyen silindi');
+    }
+    if (targetObjs.length) {
+      sketchItems.push({ type: 'del_sketch', targetObjs, count: targetObjs.length, p1: obj.userData.p1, p2: obj.userData.p2, sec: obj.userData.sec || '', role: 'Yeni Meridyen', objs: [], suppressed });
+      applyLayers(false);
+      showBanner(`✕ Eklediğiniz meridyen (${targetObjs.length} parça${liveSymAcik ? ' · 🪞 Simetri dahil' : ''}) silindi · Geri Al: Ctrl+Z`);
     }
     return;
   }
   if (obj.userData && obj.userData.isManualBar) {
+    const targetObjs = [obj], suppressed = [];
     obj.userData.deletedByUser = true;
     obj.visible = false;
-    sketchItems.push({ type: 'del_sketch', targetObjs: [obj], sec: obj.userData.sec || '', role: obj.userData.kindLabel || 'Çubuk', p1: obj.userData.p1, p2: obj.userData.p2, objs: [], suppressed: [] });
-    applyLayers(false);
-    showBanner(`✕ ${obj.userData.kindLabel || 'Çubuk'} silindi · Geri Al: Ctrl+Z`);
+    if (liveSymAcik && !_inSymMirror && obj.userData.p1 && obj.userData.p2 && !isSelfMirrorY(obj.userData.p1, obj.userData.p2)) {
+      const mp1 = mirrorPtY(obj.userData.p1), mp2 = mirrorPtY(obj.userData.p2);
+      const skTwin = findSketchBarAt(mp1, mp2);
+      if (skTwin && skTwin !== obj) { skTwin.userData.deletedByUser = true; skTwin.visible = false; targetObjs.push(skTwin); }
+      const exTwin = findExistingBarAt(mp1, mp2);
+      if (exTwin && !suppressedBarKeys.has(exTwin.bk)) { suppressedBarKeys.add(exTwin.bk); suppressed.push(exTwin.bk); }
+    }
+    sketchItems.push({ type: 'del_sketch', targetObjs, sec: obj.userData.sec || '', role: obj.userData.kindLabel || 'Çubuk', p1: obj.userData.p1, p2: obj.userData.p2, objs: [], suppressed });
+    applyLayers(suppressed.length > 0);
+    showBanner(`✕ ${obj.userData.kindLabel || 'Çubuk'} silindi${liveSymAcik ? ' (+ 🪞 Simetriği)' : ''} · Geri Al: Ctrl+Z`);
     return;
   }
   if (hits[0].instanceId === undefined) return;
@@ -3772,11 +4613,12 @@ function deleteExistingMeridianOrBar(e) {
   if (!b0) return;
 
   const toCancel = (delWholeChain && lk0 === 'mer') ? traceExistingMeridianChain(b0).bars : [b0];
-  const suppressed = [];
-  for (const b of toCancel) {
+  const suppressed = [], supBarsCoords = [], targetObjs = [];
+  const pushSup = b => {
     const bk = barKey(b);
-    if (!suppressedBarKeys.has(bk)) { suppressedBarKeys.add(bk); suppressed.push(bk); }
-  }
+    if (!suppressedBarKeys.has(bk)) { suppressedBarKeys.add(bk); suppressed.push(bk); supBarsCoords.push(b); }
+  };
+  for (const b of toCancel) pushSup(b);
   // Also cleanly remove rings & diagonals attached to the deleted meridian (plus V-fork legs attached to its bottom node!)
   if (delWholeChain && lk0 === 'mer') {
     const shellBars = getActiveShellBars(false);
@@ -3793,23 +4635,34 @@ function deleteExistingMeridianOrBar(e) {
           Math.hypot(b[0]-p[0], b[1]-p[1], b[2]-p[2]) < 0.12 ||
           Math.hypot(b[3]-p[0], b[4]-p[1], b[5]-p[2]) < 0.12
         );
-        if (hitEnd) { suppressedBarKeys.add(bk); suppressed.push(bk); }
+        if (hitEnd) pushSup(b);
       } else if (item.layerKey === 'mer') {
         // V-fork legs start at bottom node of a FLARE_VF meridian and go down to lower ring!
         const touchesBot = botPts.some(p =>
           (Math.hypot(b[0]-p[0], b[1]-p[1], b[2]-p[2]) < 0.12 && b[5] < p[2] - 0.3) ||
           (Math.hypot(b[3]-p[0], b[4]-p[1], b[5]-p[2]) < 0.12 && b[2] < p[2] - 0.3)
         );
-        if (touchesBot) { suppressedBarKeys.add(bk); suppressed.push(bk); }
+        if (touchesBot) pushSup(b);
       }
+    }
+  }
+  if (liveSymAcik && !_inSymMirror) {
+    for (const b of supBarsCoords) {
+      const p1 = new THREE.Vector3(b[0], b[1], b[2]), p2 = new THREE.Vector3(b[3], b[4], b[5]);
+      if (isSelfMirrorY(p1, p2)) continue;
+      const mp1 = mirrorPtY(p1), mp2 = mirrorPtY(p2);
+      const exTwin = findExistingBarAt(mp1, mp2);
+      if (exTwin && !suppressedBarKeys.has(exTwin.bk)) { suppressedBarKeys.add(exTwin.bk); suppressed.push(exTwin.bk); }
+      const skTwin = findSketchBarAt(mp1, mp2);
+      if (skTwin && !skTwin.userData.deletedByUser) { skTwin.userData.deletedByUser = true; skTwin.visible = false; targetObjs.push(skTwin); }
     }
   }
 
   applyLayers(true);
   const pTop = new THREE.Vector3(toCancel[0][0], toCancel[0][1], toCancel[0][2]);
   const pBot = new THREE.Vector3(toCancel[toCancel.length-1][3], toCancel[toCancel.length-1][4], toCancel[toCancel.length-1][5]);
-  sketchItems.push({ type: 'del', count: toCancel.length, p1: pTop, p2: pBot, sec: DATA.sec_vocab[b0[10]] || '', role: ROLE_TR[b0[9]] || '', objs: [], suppressed });
-  showBanner(`✕ ${toCancel.length > 1 ? 'Meridyen (' + toCancel.length + ' parça + çaprazları)' : 'Çubuk'} temizce silindi · Geri Al: Ctrl+Z`);
+  sketchItems.push({ type: 'del', count: toCancel.length, p1: pTop, p2: pBot, sec: DATA.sec_vocab[b0[10]] || '', role: ROLE_TR[b0[9]] || '', objs: [], suppressed, targetObjs });
+  showBanner(`✕ ${toCancel.length > 1 ? 'Meridyen (' + toCancel.length + ' parça + çaprazları)' : 'Çubuk'} temizce silindi${liveSymAcik ? ' (+ 🪞 Simetriği)' : ''} · Geri Al: Ctrl+Z`);
 }
 
 // --- SNAP CACHE & FINDER ---
@@ -3931,10 +4784,10 @@ function drawBannerText() {
     }
     const rot = Math.abs(zDirOffsetDeg) > 0.1 ? ` (${zDirOffsetDeg > 0 ? '+' : ''}${zDirOffsetDeg}°)` : '';
     if (zDirMode === 'bar' && zBarDir) {
-      return `📏 Çubuk+Z [${zBarDir.deg.toFixed(1)}° · ${zBarDir.sec}${rot}]: Şimdi kabukta geçeceği noktayı tıklayın · R: 90° dik · Q/E: ±5° · ↻: Yeni çubuk${gTag}`;
+      return `📏 Çubuk+Z [${zBarDir.deg.toFixed(1)}° · ${zBarDir.sec}${rot}]: Şimdi kabukta geçeceği noktayı tıklayın · F: 90° dik · Q/E: ±5° · ↻: Yeni çubuk${gTag}`;
     }
     const ml = zDirMode === 'auto' ? 'Kabuğa Dik Z' : (zDirMode === 'xz' ? 'X-Z (Y Sabit)' : 'Y-Z (X Sabit)');
-    return `↕ Z Doğrultusunda Meridyen [${ml}${rot}]: Kabuk üzerinde gezdirip tek tıkla yerleştirin · Q/E: ±5° · R: 90°${gTag}`;
+    return `↕ Z Doğrultusunda Meridyen [${ml}${rot}]: Kabuk üzerinde gezdirip tek tıkla yerleştirin · Q/E: ±5° · F: 90°${gTag}`;
   }
   if (drawTool === 'mer') {
     return merFirstPt
@@ -3987,6 +4840,14 @@ function drawBannerText() {
     const mTxt = assignMode === 'remove' ? 'grubundan ÇIKARMAK' : (assignMode === 'add' ? 'grubuna EKLEMEK' : 'grubuna TAŞIMAK (diğer gruplardan çıkar)');
     return `🏷 "${gLbl}" ${mTxt} istediğiniz elemanlara tıklayın (${delWholeChain ? '⛓ Tüm Meridyen' : 'Tek Çubuk'})`;
   }
+  if (drawTool === 'mirror') {
+    if (mirror2PtMode) {
+      return mirror2PtFirst
+        ? `📐 2-Nokta Aynala (2/2 · ${selectedSpecs.length} seçili): Simetri ekseninin 2. noktasını tıklayın (Esc: İptal)`
+        : `📐 2-Nokta Aynala (1/2 · ${selectedSpecs.length} seçili): Yerel simetri düzleminin 1. noktasını tıklayın`;
+    }
+    return `🪞 Simetri & Aynalama: "Canlı Simetri"yi açın (Y) veya alttan "Sağ↔Sol Eşitle" / "Seçileni Aynala" seçin · Çubuklara tıklayarak da seçebilirsiniz`;
+  }
   if (drawTool === 'del') return delWholeChain ? '✕ Sil: Kaldırmak istediğiniz meridyene veya manuel çubuğa tıklayın (Ctrl+Z: Geri Al)' : '✕ Sil: Kaldırmak istediğiniz tek çubuğa tıklayın';
   return '✎ 3B Not: Not bırakmak istediğiniz noktaya tıklayın';
 }
@@ -3996,7 +4857,7 @@ function setDrawMode(on) {
   if (on && makasAcik) setMakasMode(false);
   if (on && boxSelectAcik) setBoxSelectMode(false);
   if (on && nodeMoveMode) setNodeMoveMode(false);
-  if (!on) { finishPolyline(); cancelMerFirst(); cancelManualFirst(); cancelForkState(); clearBetweenHighlight(); clearWeaveSelection(); clearZBarHighlight(); clearHoverGlow(); repickMatchSource(); snapSphere.visible = false; rubberTube.visible = false; merPreviewGrp.visible = false; document.getElementById('snap-hud').style.display = 'none'; }
+  if (!on) { finishPolyline(); cancelMerFirst(); cancelManualFirst(); cancelForkState(); cancelMirror2Pt(); clearBetweenHighlight(); clearWeaveSelection(); clearZBarHighlight(); clearHoverGlow(); repickMatchSource(); snapSphere.visible = false; rubberTube.visible = false; merPreviewGrp.visible = false; document.getElementById('snap-hud').style.display = 'none'; }
   document.getElementById('btn-draw').className = 'top-btn' + (on ? ' active-draw' : '');
   document.getElementById('draw-bar').className = on ? 'open' : '';
   dom.style.cursor = on ? 'crosshair' : (makasAcik || boxSelectAcik || nodeMoveMode ? 'crosshair' : 'default');
@@ -4012,6 +4873,7 @@ function setDrawTool(t) {
   if (drawTool === 'weave' && t !== 'weave') clearWeaveSelection();
   if (drawTool === 'zdir' && t !== 'zdir') clearZBarHighlight();
   if (drawTool === 'match' && t !== 'match') repickMatchSource();
+  if (drawTool === 'mirror' && t !== 'mirror') cancelMirror2Pt();
   if (boxSelectAcik) setBoxSelectMode(false);
   if (nodeMoveMode) setNodeMoveMode(false);
   merPreviewGrp.visible = false;
@@ -4019,7 +4881,7 @@ function setDrawTool(t) {
   clearHoverGlow();
   drawTool = t;
   // Auto-switch to the logical dock tab owning this tool!
-  if (['select','match','assign','del'].includes(t)) setDockTab('edit');
+  if (['select','match','assign','mirror','del'].includes(t)) setDockTab('edit');
   else if (['rad','mer','zdir','between','fork'].includes(t)) setDockTab('mer');
   else setDockTab('web');
 
@@ -4034,6 +4896,8 @@ function setDrawTool(t) {
   document.getElementById('dt-manual').className  = 'd-btn' + (t === 'manual'  ? ' on' : '');
   document.getElementById('dt-match').className   = 'd-btn' + (t === 'match'   ? ' match-on' : '');
   document.getElementById('dt-assign').className  = 'd-btn' + (t === 'assign'  ? ' assign-on' : '');
+  const btnMir = document.getElementById('dt-mirror');
+  if (btnMir) btnMir.className = 'd-btn' + (t === 'mirror' ? ' between-on' : '');
   document.getElementById('dt-del').className     = 'd-btn' + (t === 'del'     ? ' del-on' : '');
   document.getElementById('dt-note').className    = 'd-btn' + (t === 'note'    ? ' on' : '');
 
@@ -4042,15 +4906,18 @@ function setDrawTool(t) {
   const showM = (t === 'manual');
   const showMt = (t === 'match');
   const showAs = (t === 'assign');
+  const showMir = (t === 'mirror');
   const showGrp = ['assign','manual','rad','mer','zdir','fork','between'].includes(t);
   const zsub = document.getElementById('zdir-sub'); if (zsub) zsub.style.display = showZ ? 'inline-flex' : 'none';
   const fsub = document.getElementById('fork-sub'); if (fsub) fsub.style.display = showF ? 'inline-flex' : 'none';
   const msub = document.getElementById('manual-sub'); if (msub) msub.style.display = showM ? 'inline-flex' : 'none';
   const mtsub = document.getElementById('match-sub'); if (mtsub) mtsub.style.display = showMt ? 'inline-flex' : 'none';
   const asub = document.getElementById('assign-sub'); if (asub) asub.style.display = showAs ? 'inline-flex' : 'none';
+  const mirsub = document.getElementById('mirror-sub'); if (mirsub) mirsub.style.display = showMir ? 'inline-flex' : 'none';
+  if (showMir) updateSymUI();
   const gw = document.getElementById('grp-target-wrap'); if (gw) gw.style.display = showGrp ? 'inline-flex' : 'none';
   const subRow = document.getElementById('dock-subrow');
-  if (subRow) subRow.className = 'dock-subrow' + ((showZ || showF || showM || showMt || showAs || showGrp) ? ' show' : '');
+  if (subRow) subRow.className = 'dock-subrow' + ((showZ || showF || showM || showMt || showAs || showMir || showGrp) ? ' show' : '');
   if (drawAcik) showBanner(drawBannerText());
 }
 function toggleSnap() { snapEnabled = !snapEnabled; const el = document.getElementById('dt-snap'); el.className = 'd-btn' + (snapEnabled ? ' on' : ''); el.textContent = snapEnabled ? '🧲 Yakala' : '🧲 Kapalı'; }
@@ -4091,6 +4958,7 @@ function add3DNote(pt) {
   scheduleAutoSave();
 }
 function undoDraw() {
+  if (mirror2PtMode) { cancelMirror2Pt(); showBanner(drawBannerText()); return; }
   if (forkState) { cancelForkState(); showBanner(drawBannerText()); return; }
   if (manualFirstPt) { cancelManualFirst(); showBanner(drawBannerText()); return; }
   if (merFirstPt) { cancelMerFirst(); showBanner(drawBannerText()); return; }
@@ -4102,85 +4970,127 @@ function undoDraw() {
     if (o1) sketchGrp.remove(o1); if (o2) sketchGrp.remove(o2); return;
   }
   finishPolyline();
-  const last = sketchItems.pop();
-  if (!last) return;
-  if (last.objs) last.objs.forEach(o => sketchGrp.remove(o));
-
   let needMatrixRebuild = false;
-  if (last.type === 'fork') {
-    if (last.hiddenSketchObjs) {
-      for (const ho of last.hiddenSketchObjs) { ho.userData.suppressedByFork = false; ho.visible = true; }
-    }
-    if (last.sketchItem && last.prevChainPts && last.sketchChainId) {
-      for (const o of last.sketchItem.objs) {
-        if (o.userData && o.userData.sketchChainId === last.sketchChainId && o.userData.isSketchMeridian) {
-          o.userData.sketchChainPts = last.prevChainPts;
+  let poppedAny = false;
+  let keepPopping = true;
+  while (keepPopping) {
+    const last = sketchItems.pop();
+    if (!last) break;
+    poppedAny = true;
+    keepPopping = !!last.symTwinOfPrev;
+    if (last.objs) last.objs.forEach(o => sketchGrp.remove(o));
+
+    if (last.type === 'fork') {
+      if (last.hiddenSketchObjs) {
+        for (const ho of last.hiddenSketchObjs) { ho.userData.suppressedByFork = false; ho.visible = true; }
+      }
+      if (last.sketchItem && last.prevChainPts && last.sketchChainId) {
+        for (const o of last.sketchItem.objs) {
+          if (o.userData && o.userData.sketchChainId === last.sketchChainId && o.userData.isSketchMeridian) {
+            o.userData.sketchChainPts = last.prevChainPts;
+          }
         }
       }
-    }
-  } else if (last.type === 'del_sketch' && last.targetObjs) {
-    for (const o of last.targetObjs) { o.userData.deletedByUser = false; o.visible = true; }
-  } else if (last.type === 'modify_bars') {
-    if (last.sketchChanges) {
-      for (const c of last.sketchChanges) {
-        const m = c.mesh;
-        setMeshGroups(m, c.prevGroups);
-        m.userData.sec = c.prevSec;
-        m.userData.shapeCode = c.prevShape;
-        m.userData.bW = c.prevBW;
-        m.userData.hD = c.prevHD;
-        m.userData.barRadius = c.prevRad;
-        m.userData.isTypedMesh = c.prevTyped;
-        if (c.prevGeo) m.geometry = c.prevGeo;
-        if (m.userData.p1 && m.userData.p2) {
-          if (c.prevTyped) positionTypedBar(m, m.userData.p1, m.userData.p2, c.prevBW, c.prevHD, 1.0);
-          else positionTube(m, m.userData.p1, m.userData.p2, c.prevRad);
+    } else if ((last.type === 'del_sketch' || last.type === 'del') && last.targetObjs) {
+      for (const o of last.targetObjs) { o.userData.deletedByUser = false; o.visible = true; }
+    } else if (last.type === 'sym_sync') {
+      if (last.hiddenSketchObjs) {
+        for (const ho of last.hiddenSketchObjs) { ho.userData.deletedByUser = false; ho.visible = true; }
+      }
+      if (last.unsuppressed && last.unsuppressed.length) {
+        for (const bk of last.unsuppressed) suppressedBarKeys.add(bk);
+        needMatrixRebuild = true;
+      }
+      if (last.existingPromotes && last.existingPromotes.length) {
+        for (const ep of last.existingPromotes) {
+          sketchGrp.remove(ep.mesh);
+          modifiedExistingBars.delete(ep.bk);
         }
-        if (m.userData.isModifiedExisting && m.userData.origBarKey && modifiedExistingBars.has(m.userData.origBarKey)) {
-          const rec = modifiedExistingBars.get(m.userData.origBarKey);
-          rec.groups = [...c.prevGroups]; rec.sec = c.prevSec; rec.shapeCode = c.prevShape; rec.bW = c.prevBW; rec.hD = c.prevHD;
+        needMatrixRebuild = true;
+      }
+      if (last.prevModifiedSnapshots && last.prevModifiedSnapshots.length) {
+        for (const sn of last.prevModifiedSnapshots) {
+          const dm = sn.mesh;
+          dm.userData.deletedByUser = sn.prevDeleted;
+          dm.visible = !sn.prevDeleted;
+          dm.userData.p1 = sn.prevP1.clone(); dm.userData.p2 = sn.prevP2.clone();
+          dm.userData.sec = sn.prevSec; dm.userData.shapeCode = sn.prevShape;
+          dm.userData.bW = sn.prevBW; dm.userData.hD = sn.prevHD;
+          dm.geometry = GEOS[(sn.prevShape === 1 || sn.prevShape === 2) ? sn.prevShape : 0];
+          setMeshGroups(dm, [...sn.prevGroups]);
+          positionTypedBar(dm, sn.prevP1, sn.prevP2, sn.prevBW, sn.prevHD, 1.0);
+          if (modifiedExistingBars.has(sn.bk)) {
+            const rec = modifiedExistingBars.get(sn.bk);
+            rec.groups = [...sn.prevGroups]; rec.sec = sn.prevSec; rec.shapeCode = sn.prevShape; rec.bW = sn.prevBW; rec.hD = sn.prevHD;
+          }
         }
       }
-    }
-    if (last.existingChanges && last.existingChanges.length) {
-      for (const ent of last.existingChanges) {
-        sketchGrp.remove(ent.mesh);
-        modifiedExistingBars.delete(ent.bk);
+    } else if (last.type === 'modify_bars') {
+      if (last.sketchChanges) {
+        for (const c of last.sketchChanges) {
+          const m = c.mesh;
+          setMeshGroups(m, c.prevGroups);
+          m.userData.sec = c.prevSec;
+          m.userData.shapeCode = c.prevShape;
+          m.userData.bW = c.prevBW;
+          m.userData.hD = c.prevHD;
+          m.userData.barRadius = c.prevRad;
+          m.userData.isTypedMesh = c.prevTyped;
+          if (c.prevGeo) m.geometry = c.prevGeo;
+          if (m.userData.p1 && m.userData.p2) {
+            if (c.prevTyped) positionTypedBar(m, m.userData.p1, m.userData.p2, c.prevBW, c.prevHD, 1.0);
+            else positionTube(m, m.userData.p1, m.userData.p2, c.prevRad);
+          }
+          if (m.userData.isModifiedExisting && m.userData.origBarKey && modifiedExistingBars.has(m.userData.origBarKey)) {
+            const rec = modifiedExistingBars.get(m.userData.origBarKey);
+            rec.groups = [...c.prevGroups]; rec.sec = c.prevSec; rec.shapeCode = c.prevShape; rec.bW = c.prevBW; rec.hD = c.prevHD;
+          }
+        }
       }
+      if (last.existingChanges && last.existingChanges.length) {
+        for (const ent of last.existingChanges) {
+          sketchGrp.remove(ent.mesh);
+          modifiedExistingBars.delete(ent.bk);
+        }
+        needMatrixRebuild = true;
+      }
+    } else if (last.type === 'move_nodes') {
+      if (last.sketchMoves) {
+        for (const sm of last.sketchMoves) {
+          const ch = sm.mesh;
+          ch.userData.p1 = sm.prevP1.clone(); ch.userData.p2 = sm.prevP2.clone();
+          if (ch.userData.isTypedMesh) positionTypedBar(ch, ch.userData.p1, ch.userData.p2, ch.userData.bW || 0.2, ch.userData.hD || 0.2, 1.0);
+          else positionTube(ch, ch.userData.p1, ch.userData.p2, ch.userData.barRadius || 0.12);
+        }
+      }
+      if (last.dotMoves) {
+        for (const dm of last.dotMoves) dm.mesh.position.copy(dm.prevPos);
+      }
+      if (last.existingPromotes && last.existingPromotes.length) {
+        for (const ep of last.existingPromotes) {
+          sketchGrp.remove(ep.mesh);
+          modifiedExistingBars.delete(ep.bk);
+        }
+        needMatrixRebuild = true;
+      }
+      if (last.prevSelectedNodes) {
+        selectedNodes = last.prevSelectedNodes.map(sn => ({ key: sn.key, pt: sn.pt.clone() }));
+        renderSelectedNodes();
+      } else if (selectedNodes.length) {
+        const inv = new THREE.Vector3(-last.dx, -last.dy, -last.dz);
+        selectedNodes = selectedNodes.map(sn => { const np = sn.pt.clone().add(inv); return { key: nodeKey(np), pt: np }; });
+        renderSelectedNodes();
+      }
+    }
+    if (last.hiddenSketchWebs && last.hiddenSketchWebs.length) {
+      for (const hw of last.hiddenSketchWebs) { hw.userData.deletedByUser = false; hw.visible = true; }
+    }
+    if (last.suppressed && last.suppressed.length) {
+      for (const bk of last.suppressed) suppressedBarKeys.delete(bk);
       needMatrixRebuild = true;
     }
-  } else if (last.type === 'move_nodes') {
-    if (last.sketchMoves) {
-      for (const sm of last.sketchMoves) {
-        const ch = sm.mesh;
-        ch.userData.p1 = sm.prevP1.clone(); ch.userData.p2 = sm.prevP2.clone();
-        if (ch.userData.isTypedMesh) positionTypedBar(ch, ch.userData.p1, ch.userData.p2, ch.userData.bW || 0.2, ch.userData.hD || 0.2, 1.0);
-        else positionTube(ch, ch.userData.p1, ch.userData.p2, ch.userData.barRadius || 0.12);
-      }
-    }
-    if (last.dotMoves) {
-      for (const dm of last.dotMoves) dm.mesh.position.copy(dm.prevPos);
-    }
-    if (last.existingPromotes && last.existingPromotes.length) {
-      for (const ep of last.existingPromotes) {
-        sketchGrp.remove(ep.mesh);
-        modifiedExistingBars.delete(ep.bk);
-      }
-      needMatrixRebuild = true;
-    }
-    if (selectedNodes.length) {
-      const inv = new THREE.Vector3(-last.dx, -last.dy, -last.dz);
-      selectedNodes = selectedNodes.map(sn => { const np = sn.pt.clone().add(inv); return { key: nodeKey(np), pt: np }; });
-      renderSelectedNodes();
-    }
   }
-  if (last.hiddenSketchWebs && last.hiddenSketchWebs.length) {
-    for (const hw of last.hiddenSketchWebs) { hw.userData.deletedByUser = false; hw.visible = true; }
-  }
-  if (last.suppressed && last.suppressed.length) {
-    for (const bk of last.suppressed) suppressedBarKeys.delete(bk);
-    needMatrixRebuild = true;
-  }
+  if (!poppedAny) return;
   applyLayers(needMatrixRebuild);
   if (selectedSpecs.length) refreshSelectedInspectBox();
 }
@@ -4688,6 +5598,8 @@ function inspectClick(e) {
 let dragMode = null, dragMakas = null, prevX = 0, prevY = 0, downX = 0, downY = 0, pinchDist = 0;
 dom.addEventListener('contextmenu', e => {
   e.preventDefault();
+  if (rotPickAcik) { setRotPickMode(false); return; }
+  if (mirror2PtMode) { cancelMirror2Pt(); if (drawAcik) showBanner(drawBannerText()); return; }
   if (drawAcik && drawTool === 'match' && matchSource) repickMatchSource();
   else if (drawAcik && drawTool === 'manual' && manualFirstPt) { cancelManualFirst(); showBanner(drawBannerText()); }
   else if (drawAcik && drawTool === 'fork' && forkState && forkState.targets.length >= 1) {
@@ -4756,6 +5668,7 @@ dom.addEventListener('pointermove', e => {
     if (dragMode === 'orbit') {
       spherical.theta -= dx * 0.0062;
       spherical.phi = Math.max(0.03, Math.min(Math.PI - 0.03, spherical.phi - dy * 0.0062));
+      if (rotPivotReady && rotPivotSprite) { rotPivotSprite.position.copy(target); rotPivotSprite.visible = true; }
     } else {
       const panSpeed = spherical.r * 0.0012;
       const fwd = new THREE.Vector3(); activeCam.getWorldDirection(fwd);
@@ -4765,6 +5678,22 @@ dom.addEventListener('pointermove', e => {
     }
     syncCameras();
     if (makaslar.length) updateMakasVisuals(false);
+    return;
+  }
+
+  // Tekla-Style Rotation Center Hover Snap (R key)
+  if (rotPickAcik) {
+    const hud = document.getElementById('snap-hud');
+    const sn = findSnapPoint(e.clientX, e.clientY, e);
+    if (sn) {
+      snapSphere.position.copy(sn.point);
+      const sc = Math.max(0.24, Math.min(0.70, pxToWorld(4.4) / 0.16));
+      snapSphere.scale.set(sc, sc, sc);
+      snapSphere.material.color.set(0xec4899);
+      snapSphere.visible = true;
+      hud.textContent = `⌖ Dönme Merkezi (${sn.point.x.toFixed(2)}, ${sn.point.y.toFixed(2)}, ${sn.point.z.toFixed(2)} m)${sn.sec ? ' · ' + sn.sec : ''}`;
+      hud.style.left = (e.clientX + 14) + 'px'; hud.style.top = (e.clientY - 12) + 'px'; hud.style.display = 'block';
+    } else { snapSphere.visible = false; hud.style.display = 'none'; }
     return;
   }
 
@@ -4810,7 +5739,7 @@ dom.addEventListener('pointermove', e => {
   // Hover snap + live preview for ✏ 3B Çiz
   if (drawAcik) {
     const hud = document.getElementById('snap-hud');
-    if (drawTool === 'select') {
+    if (drawTool === 'select' || (drawTool === 'mirror' && !mirror2PtMode)) {
       snapSphere.visible = false; rubberTube.visible = false; merPreviewGrp.visible = false; clearForkPreview(); clearHoverGlow(); hud.style.display = 'none';
       return;
     }
@@ -4902,6 +5831,9 @@ dom.addEventListener('pointermove', e => {
         rubberTube.visible = false; clearForkPreview();
         const sl = solveZDirectionKnifeAtPoint(sn.point);
         updateMerPreview(sl ? sl.pts : null);
+      } else if (drawTool === 'mirror' && mirror2PtMode && mirror2PtFirst) {
+        rubberTube.visible = false; merPreviewGrp.visible = false; clearForkPreview();
+        updateMirror2PtPreview(mirror2PtFirst, sn.point);
       } else if (drawTool === 'mer' && merFirstPt && merFirstPt.distanceTo(sn.point) > 0.3) {
         rubberTube.visible = false; clearForkPreview();
         const sl = solveTwoPointVerticalKnife(merFirstPt, sn.point);
@@ -4964,7 +5896,21 @@ dom.addEventListener('pointerup', e => {
     inspectClick(e);
     return;
   }
+  if (wasDrag === 'orbit' && moved >= 6 && rotPivotReady && rotPivotSprite && !rotPickAcik) {
+    showRotPivotAt(target, 1500);
+  }
   if (moved >= 6 || e.button !== 0) return;
+
+  if (rotPickAcik) {
+    const sn = findSnapPoint(e.clientX, e.clientY, e);
+    if (sn && sn.point) {
+      applyRotCenterAt(sn.point);
+    } else {
+      const hits = raycastVisible(e, false);
+      if (hits.length) applyRotCenterAt(hits[0].point);
+    }
+    return;
+  }
 
   if (makasAcik) {
     const hits = raycastVisible(e, false);
@@ -4982,6 +5928,7 @@ dom.addEventListener('pointerup', e => {
 
   if (drawAcik) {
     if (drawTool === 'select') { inspectClick(e); return; }
+    if (drawTool === 'mirror' && !mirror2PtMode) { inspectClick(e); return; }
     if (drawTool === 'del') { deleteExistingMeridianOrBar(e); return; }
     if (drawTool === 'match') { matchPropsAtEvent(e); return; }
     if (drawTool === 'assign') { assignGroupAtEvent(e); return; }
@@ -5084,6 +6031,15 @@ dom.addEventListener('pointerup', e => {
           const sl = solveTwoPointVerticalKnife(p1, sn.point);
           commitKnifeMeridian(sl, '2-NOKTA DÜŞEY BIÇAK MERİDYENİ', [p1, sn.point.clone()]);
         }
+      }
+    } else if (drawTool === 'mirror' && mirror2PtMode) {
+      if (!mirror2PtFirst) {
+        mirror2PtFirst = sn.point.clone();
+        mirror2PtFirstDot = new THREE.Mesh(new THREE.SphereGeometry(0.18, 12, 12), new THREE.MeshBasicMaterial({ color: 0x00f5ff }));
+        mirror2PtFirstDot.position.copy(mirror2PtFirst); sketchGrp.add(mirror2PtFirstDot);
+        showBanner(drawBannerText());
+      } else if (mirror2PtFirst.distanceTo(sn.point) > 0.15) {
+        commitCustomMirror2Pt(mirror2PtFirst.clone(), sn.point.clone());
       }
     } else if (drawTool === 'manual') handleManualClick(sn.point);
     else if (drawTool === 'note') add3DNote(sn.point);
@@ -5197,6 +6153,8 @@ window.addEventListener('keydown', e => {
   if ((e.ctrlKey || e.metaKey) && k === 's') { e.preventDefault(); saveWorkspaceJson(); return; }
   if ((e.ctrlKey || e.metaKey) && k === 'z') { e.preventDefault(); undoDraw(); return; }
   if (k === 'escape') {
+    if (rotPickAcik) { setRotPickMode(false); return; }
+    if (mirror2PtMode) { cancelMirror2Pt(); if (drawAcik) showBanner(drawBannerText()); return; }
     if (drawAcik && drawTool === 'match' && matchSource) { repickMatchSource(); return; }
     if (drawAcik && forkState) { cancelForkState(); showBanner(drawBannerText()); return; }
     if (drawAcik && manualFirstPt) { cancelManualFirst(); showBanner(drawBannerText()); return; }
@@ -5224,12 +6182,14 @@ window.addEventListener('keydown', e => {
   }
   if ((k === 'enter' || k === ' ') && drawAcik && drawTool === 'weave' && weaveSelected.length >= 2) { e.preventDefault(); commitWeaveSelected(); return; }
   if ((k === 'enter' || k === ' ') && drawAcik && activePoly) { e.preventDefault(); finishPolyline(); return; }
-  if (drawAcik && drawTool === 'zdir' && (k === 'q' || k === 'e' || k === 'r')) {
-    zDirOffsetDeg += (k === 'r' ? 90 : (k === 'q' ? -5 : 5));
+  if (drawAcik && drawTool === 'zdir' && (k === 'q' || k === 'e' || k === 'f')) {
+    zDirOffsetDeg += (k === 'f' ? 90 : (k === 'q' ? -5 : 5));
     if (zDirOffsetDeg >= 180) zDirOffsetDeg -= 180;
     if (zDirOffsetDeg <= -180) zDirOffsetDeg += 180;
     showBanner(drawBannerText()); return;
   }
+  if (k === 'r') { toggleRotPickMode(); return; }
+  if (k === 'y') { toggleLiveSym(); return; }
   if (k === '1') switchMode('t9');
   else if (k === '2') switchMode('alta');
   else if (k === 'p') setProjection('persp');
@@ -5261,12 +6221,17 @@ document.getElementById('loading').style.display = 'none';
 function animate() {
   requestAnimationFrame(animate);
   if (animGoal) {
-    const k = 0.13;
+    const k = animGoal.fast ? 0.24 : 0.13;
     target.x += (animGoal.tx - target.x) * k; target.y += (animGoal.ty - target.y) * k; target.z += (animGoal.tz - target.z) * k;
     spherical.r += (animGoal.r - spherical.r) * k; spherical.theta += (animGoal.theta - spherical.theta) * k; spherical.phi += (animGoal.phi - spherical.phi) * k;
     syncCameras();
     if (makaslar.length) updateMakasVisuals(false);
-    if (Math.abs(animGoal.r - spherical.r) < 0.08 && Math.abs(animGoal.tx - target.x) < 0.08) animGoal = null;
+    if (Math.abs(animGoal.r - spherical.r) < 0.08 && Math.abs(animGoal.tx - target.x) < 0.05 && Math.abs(animGoal.ty - target.y) < 0.05 && Math.abs(animGoal.tz - target.z) < 0.05) {
+      target.set(animGoal.tx, animGoal.ty, animGoal.tz);
+      spherical.r = animGoal.r; spherical.theta = animGoal.theta; spherical.phi = animGoal.phi;
+      syncCameras();
+      animGoal = null;
+    }
   }
   renderer.render(scene, activeCam);
 }
