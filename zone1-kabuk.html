@@ -526,8 +526,11 @@
   <!-- Araçlar Satırı -->
   <div class="t2d-bar">
     <button class="pill active" id="t2d-tool-sel" onclick="t2dSetTool('select')" data-tip="Düğüm veya çubuğu seçip sürükle; bağlı tüm çubuklar esneyerek adapte olur. Boşlukta kutu çizip toplu seçebilir, başlığa çift tıklayabilirsin.">✥ Seç/Esnet</button>
-    <button class="pill" id="t2d-tool-draw" onclick="t2dSetTool('draw')" data-tip="İki noktaya tıklayarak kesit düzlemi içine yeni çelik çubuk çizer (mevcut düğümlere mıknatısla yapışır).">✏ Çubuk Çiz</button>
-    <select class="d-select" id="t2d-sec" style="padding:2px 4px;font-size:10.4px;" data-tip="Yeni çizilecek veya optimum örgüde kullanılacak çelik profil kesiti.">
+    <button class="pill" id="t2d-tool-draw" onclick="t2dSetTool('draw')" data-tip="Kesitte yeni çelik çubuk çizer. Düğüm (□), Orta Nokta (△), Dik (⊥) ve Çubuk Üstü (×, otomatik böler) mıknatısları canlı çalışır. Shift: 0°/45°/90° kilit · Sağ tık: Zinciri bitir.">✏ Çubuk Çiz</button>
+    <button class="pill" id="t2d-tool-split" onclick="t2dSetTool('split')" data-tip="Herhangi bir çubuğun üstüne tıklayıp oraya yeni düğüm noktası ekler ve çubuğu ikiye böler; ardından o noktayı tutup esnetebilir veya yeni örgü bağlayabilirsin.">✂ Böl / Nokta</button>
+    <button class="pill" onclick="t2dSplitSelectedN(2)" data-tip="Seçili çubuk(lar)ı tam ortasından 2 eşit parçaya bölüp ortasına hareketli düğüm ekler.">÷2</button>
+    <button class="pill" onclick="t2dSplitSelectedN(3)" data-tip="Seçili çubuk(lar)ı 3 eşit parçaya bölüp 2 yeni hareketli düğüm ekler.">÷3</button>
+    <select class="d-select" id="t2d-sec" style="padding:2px 4px;font-size:10.4px;" onchange="this.blur()" data-tip="Yeni çizilecek veya optimum örgüde kullanılacak çelik profil kesiti.">
       <option value="O_168x6,3">O_168x6,3</option>
       <option value="O_219x8,0">O_219x8,0</option>
       <option value="O_140x6,0">O_140x6,0</option>
@@ -546,12 +549,14 @@
   <!-- Sürükleme, Kaplama ve Optimizasyon Satırı -->
   <div class="t2d-bar" style="justify-content:space-between;">
     <div style="display:flex;align-items:center;gap:4px;flex-wrap:wrap;">
-      <select class="d-select" id="t2d-tol" style="padding:2px 4px;font-size:10.4px;" onchange="t2dChangeTol(this.value)" data-tip="Kesit düzleminin sağından ve solundan ne kadar mesafedeki çubukların 2B pencereye alınacağını belirler.">
+      <select class="d-select" id="t2d-tol" style="padding:2px 4px;font-size:10.4px;" onchange="t2dChangeTol(this.value);this.blur();" data-tip="Kesit düzleminin sağından ve solundan ne kadar mesafedeki çubukların 2B pencereye alınacağını belirler.">
         <option value="0.25">Dilim ±0.25m</option>
         <option value="0.45" selected>Dilim ±0.45m</option>
         <option value="0.75">Dilim ±0.75m</option>
         <option value="1.20">Dilim ±1.20m</option>
       </select>
+      <button class="pill active" id="t2d-snap-btn" onclick="t2dToggleSnap()" data-tip="Manyetik yakalama (□ Düğüm, △ Orta Nokta, ⊥ Dik, × Çubuk Üstü, ◇ Kaplama) açık/kapalı.">🧲 Snap</button>
+
       <button class="pill active" id="t2d-ax-u" onclick="t2dSetAxis('u')" data-tip="Sürüklerken seçili düğümleri yalnız makas boyunca sağa-sola kaydırır (kot sabit kalır).">←→ Yatay</button>
       <button class="pill" id="t2d-ax-v" onclick="t2dSetAxis('v')" data-tip="Sürüklerken seçili düğümleri yalnız yukarı-aşağı (kot yönünde) kaydırır.">↕ Düşey</button>
       <button class="pill" id="t2d-ax-uv" onclick="t2dSetAxis('uv')" data-tip="Sürüklerken düğümleri makas düzleminde her yöne serbestçe kaydırır.">✥ Serbest</button>
@@ -576,8 +581,10 @@
       <button class="pill" onclick="t2dResetEdits()" data-tip="3B modele henüz uygulamadığın tüm 2B değişiklikleri iptal edip baştaki hale döner.">↺ Sıfırla</button>
     </div>
     <div style="display:flex;align-items:center;gap:4px;">
-      <button class="pill" onclick="t2dExportDXF()" data-tip="Bu 2B kesiti 1:1 ölçekli ve katmanlı ZWCAD/AutoCAD DXF dosyası olarak indirir (çelik, kaplama, betonarme ve kuvvet etiketleri dahil).">📄 DXF</button>
-      <button class="pill" onclick="t2dExportSAP()" data-tip="Bu kesitte yaptığın düğüm kaydırma, silme ve yeni çubuk farklarını SAP2000 (SIMETRI m + GLOBAL cm) uyumlu JSON yama olarak indirir.">📦 SAP Fark</button>
+      <button class="pill" onclick="t2dExportDXF()" data-tip="1:1 ölçekli, katmanlı DXF dosyasını tarayıcının İndirilenler (Downloads) klasörüne 'Zone1_Makas_Kesit.dxf' olarak kaydeder; ZWCAD'de açıp düzenleyebilirsin.">📄 DXF İndir</button>
+      <button class="pill" onclick="t2dTriggerImportDXF()" data-tip="ZWCAD'de düzenleyip kaydettiğin DXF kesitindeki çizgileri bu 2B düzleme geri yükler (yeni çubuk olarak eklenir, 3B'ye aktarabilirsin).">📥 DXF Yükle</button>
+      <input type="file" id="t2d-dxf-input" accept=".dxf" style="display:none;" onchange="t2dHandleImportDXF(this)">
+      <button class="pill" onclick="t2dExportSAP()" data-tip="Bu kesitte yaptığın düğüm kaydırma, silme ve yeni çubuk farklarını İndirilenler klasörüne SAP2000 (SIMETRI m + GLOBAL cm) uyumlu JSON yama olarak kaydeder.">📦 SAP Fark</button>
       <button class="d-btn ok" id="t2d-apply-btn" style="padding:4px 10px;font-size:11px;" onclick="t2dApplyTo3D()" data-tip="2B pencerede yaptığın tüm kaydırma, çizme, silme ve optimum örgü değişikliklerini canlı 3B modele aktarır (3B'de de Ctrl+Z ile geri alınabilir).">✓ 3B'ye Uygula</button>
     </div>
   </div>
@@ -6742,17 +6749,24 @@ function flyTo(name) {
 }
 
 window.addEventListener('keydown', e => {
-  if (e.target && (e.target.tagName === 'INPUT' || e.target.tagName === 'TEXTAREA' || e.target.tagName === 'SELECT')) return;
-  const k = e.key.toLowerCase();
-  if ((e.ctrlKey || e.metaKey) && k === 's') { e.preventDefault(); saveWorkspaceJson(); return; }
-  if ((e.ctrlKey || e.metaKey) && k === 'z') {
+  const tag = e.target ? e.target.tagName : '';
+  const isTyping = (tag === 'TEXTAREA') || (tag === 'INPUT' && e.target.type !== 'checkbox' && e.target.type !== 'range' && e.target.type !== 'button');
+  const k = (e.key || '').toLowerCase();
+  const isZ = (k === 'z' || e.code === 'KeyZ');
+  const isY = (k === 'y' || e.code === 'KeyY');
+  if ((e.ctrlKey || e.metaKey) && isZ && !isTyping) {
     e.preventDefault();
-    if (typeof t2d !== 'undefined' && t2d.open && t2d.undoStack.length) { t2dUndo(); return; }
+    if (typeof t2d !== 'undefined' && t2d.open) {
+      if (t2d.undoStack.length) { t2dUndo(); return; }
+      if (sketchItems.length) { undoDraw(); t2dExtractSlice(); t2dDraw(); return; }
+    }
     undoDraw(); return;
   }
-  if ((e.ctrlKey || e.metaKey) && k === 'y') {
+  if ((e.ctrlKey || e.metaKey) && isY && !isTyping) {
     if (typeof t2d !== 'undefined' && t2d.open && t2d.redoStack.length) { e.preventDefault(); t2dRedo(); return; }
   }
+  if (isTyping || tag === 'SELECT') return;
+  if ((e.ctrlKey || e.metaKey) && k === 's') { e.preventDefault(); saveWorkspaceJson(); return; }
   if (typeof t2d !== 'undefined' && t2d.open) {
     if (k === 'escape') {
       if (t2d.drawFirstNode >= 0) { t2d.drawFirstNode = -1; t2dDraw(); return; }
@@ -6851,6 +6865,8 @@ const t2d = {
   reactions: {},      // nodeId -> { ru, rv }
   drawFirstNode: -1,
   drawCursor: null,   // { u, v, snapNodeId }
+  snapOn: true,
+  snapInfo: null,     // live magnetic snap { u, v, kind, label, nodeId, barId, tBar }
   undoStack: [],
   redoStack: [],
   cam: { cx: 0, cy: 10, scale: 32 },
@@ -6949,9 +6965,9 @@ function t2dPopOut() {
   // Expose all 2D handlers on pop-out window so inline onclick/onchange work natively!
   Object.assign(pw, {
     t2dUndo, t2dRedo, t2dToggleFull, close2DEditor, t2dPopOut, t2dSetTool, t2dSetAxis,
-    t2dChangeTol, t2dToggleKap, t2dAutoLoadTop, t2dToggleLoadFlow, t2dNudgeSelected,
-    t2dEqualizeWebs, t2dOptimizeWebbing, t2dSelectAll, t2dFitView, t2dResetEdits,
-    t2dApplyTo3D, t2dExportDXF, t2dExportSAP
+    t2dChangeTol, t2dToggleKap, t2dToggleSnap, t2dSplitSelectedN, t2dAutoLoadTop, t2dToggleLoadFlow,
+    t2dNudgeSelected, t2dEqualizeWebs, t2dOptimizeWebbing, t2dSelectAll, t2dFitView, t2dResetEdits,
+    t2dApplyTo3D, t2dExportDXF, t2dTriggerImportDXF, t2dHandleImportDXF, t2dExportSAP
   });
 
   t2d.popWin = pw;
@@ -6963,10 +6979,18 @@ function t2dPopOut() {
 
   pw.addEventListener('resize', () => t2dResizeAndDraw());
   pw.addEventListener('keydown', e => {
-    if (e.target && (e.target.tagName === 'INPUT' || e.target.tagName === 'SELECT')) return;
-    const k = e.key.toLowerCase();
-    if ((e.ctrlKey || e.metaKey) && k === 'z') { e.preventDefault(); t2dUndo(); return; }
-    if ((e.ctrlKey || e.metaKey) && k === 'y') { e.preventDefault(); t2dRedo(); return; }
+    const tag = e.target ? e.target.tagName : '';
+    const isTyping = (tag === 'TEXTAREA') || (tag === 'INPUT' && e.target.type !== 'checkbox' && e.target.type !== 'range' && e.target.type !== 'button');
+    const k = (e.key || '').toLowerCase();
+    const isZ = (k === 'z' || e.code === 'KeyZ'), isY = (k === 'y' || e.code === 'KeyY');
+    if ((e.ctrlKey || e.metaKey) && isZ && !isTyping) {
+      e.preventDefault();
+      if (t2d.undoStack.length) t2dUndo();
+      else if (sketchItems.length) { undoDraw(); t2dExtractSlice(); t2dDraw(); }
+      return;
+    }
+    if ((e.ctrlKey || e.metaKey) && isY && !isTyping) { e.preventDefault(); t2dRedo(); return; }
+    if (isTyping || tag === 'SELECT') return;
     if (k === 'delete' || k === 'backspace') { e.preventDefault(); t2dDeleteSelected(); return; }
     if (k === 'escape') {
       if (t2d.drawFirstNode >= 0) { t2d.drawFirstNode = -1; t2dDraw(); return; }
@@ -7062,8 +7086,250 @@ function t2dExportSAP() {
   const a = document.createElement('a');
   a.href = url; a.download = 'Zone1_Makas_SAP_Fark.json'; a.click();
   setTimeout(() => URL.revokeObjectURL(url), 1000);
-  t2dUpdateStatus(`📦 SAP2000 fark yaması indirildi (${moved_nodes.length} düğüm, ${added_bars.length} yeni, ${deleted_bars.length} silinen çubuk).`);
+  t2dUpdateStatus(`📦 SAP2000 fark yaması İndirilenler'e kaydedildi (${moved_nodes.length} düğüm, ${added_bars.length} yeni, ${deleted_bars.length} silinen çubuk).`);
 }
+
+function t2dToggleSnap() {
+  t2d.snapOn = !t2d.snapOn;
+  const b = t2dEl('t2d-snap-btn');
+  if (b) b.className = 'pill' + (t2d.snapOn ? ' active' : '');
+  t2d.snapInfo = null;
+  t2dDraw();
+}
+
+function t2dTriggerImportDXF() {
+  const inp = t2dEl('t2d-dxf-input');
+  if (inp) { inp.value = ''; inp.click(); }
+}
+function t2dHandleImportDXF(input) {
+  const file = input && input.files && input.files[0];
+  if (!file) return;
+  const reader = new FileReader();
+  reader.onload = () => {
+    const lines = String(reader.result || '').split(/\r?\n/);
+    const segs = [];
+    let inLine = false, cur = {};
+    for (let i = 0; i < lines.length - 1; i += 2) {
+      const code = lines[i].trim(), val = lines[i + 1].trim();
+      if (code === '0') {
+        if (inLine && cur.x1 !== undefined && cur.x2 !== undefined) segs.push(cur);
+        inLine = (val === 'LINE');
+        cur = { layer: 'CELIK_YENI' };
+      } else if (inLine) {
+        if (code === '8') cur.layer = val.toUpperCase();
+        else if (code === '10') cur.x1 = parseFloat(val);
+        else if (code === '20') cur.y1 = parseFloat(val);
+        else if (code === '11') cur.x2 = parseFloat(val);
+        else if (code === '21') cur.y2 = parseFloat(val);
+      }
+    }
+    if (inLine && cur.x1 !== undefined && cur.x2 !== undefined) segs.push(cur);
+    // Import non-cladding/non-concrete LINEs as new steel bars in the 2D truss plane
+    const steelSegs = segs.filter(s => !s.layer.startsWith('KAPLAMA') && !s.layer.startsWith('BETONARME') && Math.hypot(s.x2 - s.x1, s.y2 - s.y1) > 0.04);
+    if (!steelSegs.length) { t2dUpdateStatus('⚠ DXF içinde içe aktarılacak çelik LINE çizgisi bulunamadı.'); return; }
+    t2dPushUndo();
+    const secName = (t2dEl('t2d-sec') && t2dEl('t2d-sec').value) || 'O_168x6,3';
+    const sp = t2dSecProps(secName, 0.15);
+    const getOrAdd = (u, v) => {
+      for (const n of t2d.nodes) if (Math.hypot(n.u - u, n.v - v) < 0.04) return n.id;
+      const pt = t2d.origin.clone().addScaledVector(t2d.uAxis, u).addScaledVector(t2d.vAxis, v);
+      const id = t2d.nodes.length;
+      t2d.nodes.push({ id, origPt: pt.clone(), pt: pt.clone(), origU: u, origV: v, u, v, isNew: true });
+      return id;
+    };
+    let added = 0;
+    for (const s of steelSegs) {
+      const n1 = getOrAdd(s.x1, s.y1), n2 = getOrAdd(s.x2, s.y2);
+      if (n1 === n2) continue;
+      const dup = t2d.bars.some(b => !b.deleted && ((b.n1 === n1 && b.n2 === n2) || (b.n1 === n2 && b.n2 === n1)));
+      if (dup) continue;
+      t2d.bars.push({
+        id: t2d.bars.length, n1, n2, color: getGroupDef('ana_orgu').color, sec: secName, layerKey: 'ana_orgu',
+        widthM: Math.max(sp.bW, sp.hD), shapeCode: sp.shapeCode, bW: sp.bW, hD: sp.hD,
+        srcType: 'new', origBarKey: null, skMesh: null, deleted: false
+      });
+      added++;
+    }
+    if (t2d.showFlow) t2dSolveLoadFlow();
+    t2dFitView();
+    t2dUpdateStatus(`📥 DXF içe aktarıldı: ${added} yeni çelik çubuk eklendi (Ctrl+Z: Geri Al · 3B için "✓ 3B'ye Uygula")`);
+    t2dDraw();
+  };
+  reader.readAsText(file);
+}
+
+function t2dSplitBarAt(barId, u, v, pushUndo = true) {
+  const b = t2d.bars[barId];
+  if (!b || b.deleted) return -1;
+  const a = t2d.nodes[b.n1], c = t2d.nodes[b.n2];
+  if (Math.hypot(u - a.u, v - a.v) < 0.04) return b.n1;
+  if (Math.hypot(u - c.u, v - c.v) < 0.04) return b.n2;
+  if (pushUndo) t2dPushUndo();
+  const pt = t2d.origin.clone().addScaledVector(t2d.uAxis, u).addScaledVector(t2d.vAxis, v);
+  const nid = t2d.nodes.length;
+  t2d.nodes.push({ id: nid, origPt: pt.clone(), pt: pt.clone(), origU: u, origV: v, u, v, isNew: true });
+  b.deleted = true;
+  const mkHalf = (i1, i2) => ({
+    id: t2d.bars.length, n1: i1, n2: i2, color: b.color, sec: b.sec, layerKey: b.layerKey,
+    widthM: b.widthM, shapeCode: b.shapeCode, bW: b.bW, hD: b.hD,
+    srcType: 'new', origBarKey: null, skMesh: null, deleted: false
+  });
+  t2d.bars.push(mkHalf(b.n1, nid));
+  t2d.bars.push(mkHalf(nid, b.n2));
+  return nid;
+}
+
+function t2dSplitSelectedN(parts) {
+  const targets = t2d.bars.filter(b => !b.deleted && t2d.selNodes.has(b.n1) && t2d.selNodes.has(b.n2));
+  if (!targets.length) {
+    t2dUpdateStatus(`⚠ Önce bölmek istediğin çubuğu seç (tıkla), sonra ÷${parts} düğmesine bas — veya "✂ Böl / Nokta" ile çubuğa tıkla.`);
+    return;
+  }
+  t2dPushUndo();
+  const newIds = [];
+  for (const b of targets) {
+    const a = t2d.nodes[b.n1], c = t2d.nodes[b.n2];
+    b.deleted = true;
+    let prev = b.n1;
+    for (let k = 1; k < parts; k++) {
+      const f = k / parts;
+      const u = a.u + (c.u - a.u) * f, v = a.v + (c.v - a.v) * f;
+      const pt = t2d.origin.clone().addScaledVector(t2d.uAxis, u).addScaledVector(t2d.vAxis, v);
+      const nid = t2d.nodes.length;
+      t2d.nodes.push({ id: nid, origPt: pt.clone(), pt: pt.clone(), origU: u, origV: v, u, v, isNew: true });
+      newIds.push(nid);
+      t2d.bars.push({
+        id: t2d.bars.length, n1: prev, n2: nid, color: b.color, sec: b.sec, layerKey: b.layerKey,
+        widthM: b.widthM, shapeCode: b.shapeCode, bW: b.bW, hD: b.hD,
+        srcType: 'new', origBarKey: null, skMesh: null, deleted: false
+      });
+      prev = nid;
+    }
+    t2d.bars.push({
+      id: t2d.bars.length, n1: prev, n2: b.n2, color: b.color, sec: b.sec, layerKey: b.layerKey,
+      widthM: b.widthM, shapeCode: b.shapeCode, bW: b.bW, hD: b.hD,
+      srcType: 'new', origBarKey: null, skMesh: null, deleted: false
+    });
+  }
+  t2d.selNodes.clear();
+  for (const id of newIds) t2d.selNodes.add(id);
+  if (t2d.showFlow) t2dSolveLoadFlow();
+  t2dSyncSelectionTo3D();
+  t2dUpdateStatus(`✂ ${targets.length} çubuk ${parts} eşit parçaya bölündü (${newIds.length} yeni hareketli düğüm seçildi — şimdi sürükleyebilirsin · Ctrl+Z: Geri Al)`);
+  t2dDraw();
+}
+
+function t2dComputeSnap(sx, sy, W, H, refNode = null, shiftOrtho = false) {
+  let [wu, wv] = t2dS2W(sx, sy, W, H);
+  if (!t2d.snapOn) {
+    if (shiftOrtho && refNode) {
+      const ang = Math.atan2(wv - refNode.v, wu - refNode.u);
+      const snappedAng = Math.round(ang / (Math.PI / 4)) * (Math.PI / 4);
+      const dist = Math.hypot(wu - refNode.u, wv - refNode.v);
+      wu = refNode.u + Math.cos(snappedAng) * dist;
+      wv = refNode.v + Math.sin(snappedAng) * dist;
+    }
+    return { u: wu, v: wv, kind: 'free', label: '', nodeId: -1, barId: -1, tBar: 0 };
+  }
+
+  // 1. Node snap (18 px)
+  let bestNd = 18, hitNode = -1;
+  for (const n of t2d.nodes) {
+    if (!t2dNodeBarIds(n.id).length && n.id !== t2d.drawFirstNode) continue;
+    const [nx, ny] = t2dW2S(n.u, n.v, W, H);
+    const d = Math.hypot(sx - nx, sy - ny);
+    if (d < bestNd) { bestNd = d; hitNode = n.id; }
+  }
+  if (hitNode >= 0) {
+    const n = t2d.nodes[hitNode];
+    return { u: n.u, v: n.v, kind: 'node', label: '□ Düğüm', nodeId: hitNode, barId: -1, tBar: 0 };
+  }
+
+  // 2. Bar Midpoint snap (14 px)
+  let bestMid = 14, hitMid = null;
+  for (const b of t2d.bars) {
+    if (b.deleted) continue;
+    const a = t2d.nodes[b.n1], c = t2d.nodes[b.n2];
+    const mu = 0.5 * (a.u + c.u), mv = 0.5 * (a.v + c.v);
+    const [mx, my] = t2dW2S(mu, mv, W, H);
+    const d = Math.hypot(sx - mx, sy - my);
+    if (d < bestMid) { bestMid = d; hitMid = { u: mu, v: mv, barId: b.id }; }
+  }
+  if (hitMid) {
+    return { u: hitMid.u, v: hitMid.v, kind: 'mid', label: '△ Orta (Böl)', nodeId: -1, barId: hitMid.barId, tBar: 0.5 };
+  }
+
+  // 3. Perpendicular snap from refNode onto any active bar (14 px)
+  if (refNode) {
+    let bestPerp = 14, hitPerp = null;
+    for (const b of t2d.bars) {
+      if (b.deleted || b.n1 === refNode.id || b.n2 === refNode.id) continue;
+      const a = t2d.nodes[b.n1], c = t2d.nodes[b.n2];
+      const dx = c.u - a.u, dy = c.v - a.v, l2 = dx * dx + dy * dy;
+      if (l2 < 1e-6) continue;
+      const t = ((refNode.u - a.u) * dx + (refNode.v - a.v) * dy) / l2;
+      if (t <= 0.04 || t >= 0.96) continue;
+      const pu = a.u + t * dx, pv = a.v + t * dy;
+      const [px, py] = t2dW2S(pu, pv, W, H);
+      const d = Math.hypot(sx - px, sy - py);
+      if (d < bestPerp) { bestPerp = d; hitPerp = { u: pu, v: pv, barId: b.id, t }; }
+    }
+    if (hitPerp) {
+      return { u: hitPerp.u, v: hitPerp.v, kind: 'perp', label: '⊥ Dik (Böl)', nodeId: -1, barId: hitPerp.barId, tBar: hitPerp.t };
+    }
+  }
+
+  // 4. Nearest point on any bar (12 px) -> splits bar cleanly!
+  let bestBar = 12, hitOnBar = null;
+  for (const b of t2d.bars) {
+    if (b.deleted) continue;
+    const a = t2d.nodes[b.n1], c = t2d.nodes[b.n2];
+    const [x1, y1] = t2dW2S(a.u, a.v, W, H), [x2, y2] = t2dW2S(c.u, c.v, W, H);
+    const dx = x2 - x1, dy = y2 - y1, l2 = dx * dx + dy * dy;
+    if (l2 < 1) continue;
+    const t = Math.max(0.05, Math.min(0.95, ((sx - x1) * dx + (sy - y1) * dy) / l2));
+    const d = Math.hypot(sx - (x1 + t * dx), sy - (y1 + t * dy));
+    if (d < bestBar) {
+      bestBar = d;
+      hitOnBar = { u: a.u + t * (c.u - a.u), v: a.v + t * (c.v - a.v), barId: b.id, t };
+    }
+  }
+  if (hitOnBar) {
+    return { u: hitOnBar.u, v: hitOnBar.v, kind: 'bar', label: '× Çubuk Üstü (Böl)', nodeId: -1, barId: hitOnBar.barId, tBar: hitOnBar.t };
+  }
+
+  // 5. Cladding curve snap (10 px)
+  let bestKap = 10, hitKap = null;
+  for (const k of KAP_KEYS) {
+    if (!t2d.kapVis[k]) continue;
+    for (const s of (t2d.kapSegs[k] || [])) {
+      const [x1, y1] = t2dW2S(s.u1, s.v1, W, H), [x2, y2] = t2dW2S(s.u2, s.v2, W, H);
+      const dx = x2 - x1, dy = y2 - y1, l2 = dx * dx + dy * dy;
+      if (l2 < 0.5) continue;
+      const t = Math.max(0, Math.min(1, ((sx - x1) * dx + (sy - y1) * dy) / l2));
+      const d = Math.hypot(sx - (x1 + t * dx), sy - (y1 + t * dy));
+      if (d < bestKap) {
+        bestKap = d;
+        hitKap = { u: s.u1 + t * (s.u2 - s.u1), v: s.v1 + t * (s.v2 - s.v1) };
+      }
+    }
+  }
+  if (hitKap) {
+    return { u: hitKap.u, v: hitKap.v, kind: 'kap', label: '◇ Kaplama', nodeId: -1, barId: -1, tBar: 0 };
+  }
+
+  // 6. Shift ortho angle lock (0° / 45° / 90° / 135°)
+  if (shiftOrtho && refNode) {
+    const ang = Math.atan2(wv - refNode.v, wu - refNode.u);
+    const snappedAng = Math.round(ang / (Math.PI / 4)) * (Math.PI / 4);
+    const dist = Math.hypot(wu - refNode.u, wv - refNode.v);
+    wu = refNode.u + Math.cos(snappedAng) * dist;
+    wv = refNode.v + Math.sin(snappedAng) * dist;
+    return { u: wu, v: wv, kind: 'ortho', label: `${Math.round(Math.abs(snappedAng * 180 / Math.PI))}°`, nodeId: -1, barId: -1, tBar: 0 };
+  }
+  return { u: wu, v: wv, kind: 'free', label: '', nodeId: -1, barId: -1, tBar: 0 };
+}
+
 
 
 function t2dSecProps(secStr, fallbackW) {
@@ -7342,7 +7608,7 @@ function t2dSetAxis(ax) {
 }
 function t2dSetTool(tool) {
   t2d.tool = tool; t2d.drawFirstNode = -1; t2d.drawCursor = null;
-  const map = { select: 't2d-tool-sel', draw: 't2d-tool-draw', del: 't2d-tool-del', load: 't2d-tool-load', support: 't2d-tool-sup' };
+  const map = { select: 't2d-tool-sel', draw: 't2d-tool-draw', split: 't2d-tool-split', del: 't2d-tool-del', load: 't2d-tool-load', support: 't2d-tool-sup' };
   Object.entries(map).forEach(([k, id]) => {
     const b = t2dEl(id);
     if (b) b.className = 'pill' + (k === tool ? ' active' : '');
@@ -7702,35 +7968,74 @@ function t2dSolveLoadFlow(customBars = null, customNodes = null) {
 // ⚡ ÖRGÜYÜ EŞİTLE & ✨ OPTİMUM ÖRGÜ (KABUK DÜZLEMİNİ BOZMADAN!)
 // =========================================================================
 function t2dEqualizeWebs() {
-  // Properly preserves Upper vs Lower chord separation so selecting a whole truss NEVER collapses it onto one diagonal!
-  const pool = (t2d.selNodes.size >= 3)
-    ? Array.from(t2d.selNodes).map(id => t2d.nodes[id]).filter(Boolean)
-    : t2d.nodes.filter(n => t2dNodeBarIds(n.id).length > 0);
-  if (pool.length < 3) {
-    t2dUpdateStatus('⚠ Örgüyü eşitlemek için en az 3 düğüm (bir başlık veya tüm makas) olmalı.');
+  // ONLY equalizes true smooth chord chains (consecutive bars turning < 35°) so columns, diagonals & curved webs NEVER scramble!
+  const selSet = t2d.selNodes;
+  const useSelection = selSet.size >= 3;
+  const activeBars = t2d.bars.filter(b => !b.deleted && (!useSelection || (selSet.has(b.n1) && selSet.has(b.n2))));
+  if (activeBars.length < 2) {
+    t2dUpdateStatus('⚠ Örgüyü eşitlemek için önce bir başlık çubuğuna çift tıklayıp başlık hattını seç, sonra ⚡ Örgüyü Eşitle\'ye bas.');
     return;
   }
 
-  const equalizeSinglePolyline = (pts) => {
-    if (pts.length < 3) return { count: 0, maxShift: 0 };
-    // Sort by projection along extreme endpoints A -> B
-    let nA = pts[0], nB = pts[1], maxD = -1;
-    for (let i = 0; i < pts.length; i++) {
-      for (let j = i + 1; j < pts.length; j++) {
-        const d = Math.hypot(pts[j].u - pts[i].u, pts[j].v - pts[i].v);
-        if (d > maxD) { maxD = d; nA = pts[i]; nB = pts[j]; }
+  // Extract maximal smooth chord chains (degree along same direction, turn angle < 35°, NOT vertical posts)
+  const usedBar = new Set();
+  const chains = [];
+  for (const b0 of activeBars) {
+    if (usedBar.has(b0.id)) continue;
+    const a0 = t2d.nodes[b0.n1], c0 = t2d.nodes[b0.n2];
+    const l0 = Math.hypot(c0.u - a0.u, c0.v - a0.v);
+    if (l0 < 0.05) continue;
+    // Skip purely steep verticals (> 68°) when auto-detecting chords
+    const ang0 = Math.abs(Math.atan2(c0.v - a0.v, c0.u - a0.u) * 180 / Math.PI);
+    if (!useSelection && ang0 > 68 && ang0 < 112) continue;
+
+    // Grow forward from b0.n2 and backward from b0.n1
+    const grow = (startNid, dirX, dirY) => {
+      const seq = [];
+      let cur = startNid, dx = dirX, dy = dirY;
+      while (true) {
+        let bestNext = -1, bestBid = -1, bestDot = 0.82; // max ~35° bend per joint
+        for (const bid of t2dNodeBarIds(cur)) {
+          if (usedBar.has(bid)) continue;
+          const bb = t2d.bars[bid];
+          if (useSelection && (!selSet.has(bb.n1) || !selSet.has(bb.n2))) continue;
+          const oth = bb.n1 === cur ? bb.n2 : bb.n1;
+          if (seq.includes(oth) || oth === b0.n1 || oth === b0.n2) continue;
+          const pCur = t2d.nodes[cur], pOth = t2d.nodes[oth];
+          const lx = pOth.u - pCur.u, ly = pOth.v - pCur.v, ll = Math.hypot(lx, ly);
+          if (ll < 0.05) continue;
+          const dot = (lx / ll) * dx + (ly / ll) * dy;
+          if (dot > bestDot) { bestDot = dot; bestNext = oth; bestBid = bid; dx = lx / ll; dy = ly / ll; }
+        }
+        if (bestNext < 0) break;
+        usedBar.add(bestBid);
+        seq.push(bestNext);
+        cur = bestNext;
       }
-    }
-    if (maxD < 0.05) return { count: 0, maxShift: 0 };
-    const dx = nB.u - nA.u, dy = nB.v - nA.v, l2 = dx * dx + dy * dy;
-    pts.sort((p, q) => (((p.u - nA.u) * dx + (p.v - nA.v) * dy) / l2) - (((q.u - nA.u) * dx + (q.v - nA.v) * dy) / l2));
-    // Snapshot original polyline (u, v) so curved shell chords keep their exact vertical curve!
+      return seq;
+    };
+    usedBar.add(b0.id);
+    const ux = (c0.u - a0.u) / l0, uy = (c0.v - a0.v) / l0;
+    const fwd = grow(b0.n2, ux, uy);
+    const bwd = grow(b0.n1, -ux, -uy).reverse();
+    const fullIds = bwd.concat([b0.n1, b0.n2], fwd);
+    if (fullIds.length >= 3) chains.push(fullIds.map(id => t2d.nodes[id]));
+  }
+
+  if (!chains.length) {
+    t2dUpdateStatus('⚠ Düzgün başlık zinciri bulunamadı — eşitlemek istediğin başlık çubuğuna çift tıkla (≥3 düğüm seçili olsun), sonra tekrar bas.');
+    return;
+  }
+
+  t2dPushUndo();
+  let totNodes = 0, maxShift = 0, eqChains = 0;
+  for (const pts of chains) {
     const orig = pts.map(p => ({ u: p.u, v: p.v }));
     const cumS = [0];
     for (let i = 1; i < orig.length; i++) cumS.push(cumS[i - 1] + Math.hypot(orig[i].u - orig[i - 1].u, orig[i].v - orig[i - 1].v));
     const totS = cumS[cumS.length - 1];
-    if (totS < 0.05) return { count: 0, maxShift: 0 };
-    let maxShift = 0;
+    if (totS < 0.2) continue;
+    eqChains++; totNodes += pts.length;
     const m = pts.length;
     for (let i = 1; i < m - 1; i++) {
       const targetS = (totS * i) / (m - 1);
@@ -7745,85 +8050,12 @@ function t2dEqualizeWebs() {
       pts[i].u = nu; pts[i].v = nv;
       pts[i].pt.copy(pts[i].origPt).addScaledVector(t2d.uAxis, pts[i].u - pts[i].origU).addScaledVector(t2d.vAxis, pts[i].v - pts[i].origV);
     }
-    return { count: m, maxShift };
-  };
-
-  // Split pool into connected graph components first so separate trusses NEVER merge across empty air!
-  const poolIdSet = new Set(pool.map(n => n.id));
-  const comps = [];
-  const visComp = new Set();
-  for (const n of pool) {
-    if (visComp.has(n.id)) continue;
-    const comp = [], q = [n.id]; visComp.add(n.id);
-    while (q.length) {
-      const cid = q.shift();
-      comp.push(t2d.nodes[cid]);
-      for (const bid of t2dNodeBarIds(cid)) {
-        const bb = t2d.bars[bid];
-        const oth = bb.n1 === cid ? bb.n2 : bb.n1;
-        if (poolIdSet.has(oth) && !visComp.has(oth)) { visComp.add(oth); q.push(oth); }
-      }
-    }
-    if (comp.length >= 3) comps.push(comp);
   }
-  if (!comps.length) {
-    t2dUpdateStatus('⚠ Birbirine bağlı en az 3 düğüm seç.');
-    return;
-  }
-
-  t2dPushUndo();
-  let totNodes = 0, maxShift = 0, chordCount = 0;
-
-  for (const cPool of comps) {
-    let uMin = 1e9, uMax = -1e9, vMin = 1e9, vMax = -1e9;
-    for (const n of cPool) {
-      if (n.u < uMin) uMin = n.u; if (n.u > uMax) uMax = n.u;
-      if (n.v < vMin) vMin = n.v; if (n.v > vMax) vMax = n.v;
-    }
-    const uSpan = uMax - uMin, vSpan = vMax - vMin;
-    let nA = cPool[0], nB = cPool[1], maxD = -1;
-    for (let i = 0; i < cPool.length; i++) for (let j = i + 1; j < cPool.length; j++) {
-      const d = Math.hypot(cPool[j].u - cPool[i].u, cPool[j].v - cPool[i].v);
-      if (d > maxD) { maxD = d; nA = cPool[i]; nB = cPool[j]; }
-    }
-    let maxPerp = 0;
-    for (const p of cPool) maxPerp = Math.max(maxPerp, t2dDistPtSeg(p.u, p.v, nA.u, nA.v, nB.u, nB.v));
-
-    if (maxPerp > 0.35 && uSpan > 0.8 && vSpan > 0.35) {
-      const nBins = Math.max(2, Math.min(12, Math.round(uSpan / 1.5)));
-      const binTop = Array(nBins).fill(-1e9), binBot = Array(nBins).fill(1e9);
-      for (const n of cPool) {
-        const bi = Math.min(nBins - 1, Math.max(0, Math.floor(((n.u - uMin) / uSpan) * nBins)));
-        if (n.v > binTop[bi]) binTop[bi] = n.v;
-        if (n.v < binBot[bi]) binBot[bi] = n.v;
-      }
-      const topNodes = [], botNodes = [];
-      for (const n of cPool) {
-        const bi = Math.min(nBins - 1, Math.max(0, Math.floor(((n.u - uMin) / uSpan) * nBins)));
-        const midV = (binTop[bi] > -1e8 && binBot[bi] < 1e8 && (binTop[bi] - binBot[bi]) > 0.25)
-          ? 0.5 * (binTop[bi] + binBot[bi])
-          : 0.5 * (vMin + vMax);
-        if (n.v >= midV) topNodes.push(n); else botNodes.push(n);
-      }
-      if (topNodes.length >= 3) {
-        const r = equalizeSinglePolyline(topNodes);
-        totNodes += r.count; maxShift = Math.max(maxShift, r.maxShift); chordCount++;
-      }
-      if (botNodes.length >= 3) {
-        const r = equalizeSinglePolyline(botNodes);
-        totNodes += r.count; maxShift = Math.max(maxShift, r.maxShift); chordCount++;
-      }
-    } else {
-      const r = equalizeSinglePolyline(cPool);
-      totNodes += r.count; maxShift = Math.max(maxShift, r.maxShift); chordCount++;
-    }
-  }
-
   if (t2d.showFlow) t2dSolveLoadFlow();
   if (maxShift < 0.005) {
-    t2dUpdateStatus(`⚡ ${chordCount} başlık (${totNodes} düğüm) zaten eşit aralıklı (fark < 5 mm) · Göz sayısını değiştirmek için ✨ Optimum Örgü kullan.`);
+    t2dUpdateStatus(`⚡ ${eqChains} başlık hattı (${totNodes} düğüm) zaten eşit aralıklı (fark < 5 mm).`);
   } else {
-    t2dUpdateStatus(`⚡ ${chordCount} başlık (${totNodes} düğüm) üst/alt başlık korunarak eşit aralıklı dizildi (maks kayma ${(maxShift*100).toFixed(1)} cm · Ctrl+Z: Geri Al)`);
+    t2dUpdateStatus(`⚡ ${eqChains} başlık hattı (${totNodes} düğüm) kendi eğrisi boyunca eşit aralıklı dizildi (maks kayma ${(maxShift*100).toFixed(1)} cm · Ctrl+Z: Geri Al)`);
   }
   t2dDraw();
 }
@@ -8201,6 +8433,39 @@ function t2dDraw() {
     g.textAlign = 'left'; g.textBaseline = 'alphabetic';
   }
 
+  // Live Magnetic CAD Snap Marker (visible BEFORE and DURING draw / split!)
+  if (t2d.snapInfo && t2d.snapInfo.kind !== 'free' && (t2d.tool === 'draw' || t2d.tool === 'split' || t2d.tool === 'load' || t2d.tool === 'support')) {
+    const sp = t2d.snapInfo;
+    const [sx, sy] = t2dW2S(sp.u, sp.v, W, H);
+    g.save();
+    g.lineWidth = 2.2;
+    if (sp.kind === 'node') {
+      g.strokeStyle = '#0284c7'; g.strokeRect(sx - 7, sy - 7, 14, 14);
+    } else if (sp.kind === 'mid') {
+      g.strokeStyle = '#16a34a';
+      g.beginPath(); g.moveTo(sx, sy - 8); g.lineTo(sx - 7, sy + 6); g.lineTo(sx + 7, sy + 6); g.closePath(); g.stroke();
+    } else if (sp.kind === 'perp') {
+      g.strokeStyle = '#db2777';
+      g.beginPath(); g.moveTo(sx - 7, sy + 5); g.lineTo(sx + 7, sy + 5); g.moveTo(sx, sy + 5); g.lineTo(sx, sy - 7); g.stroke();
+    } else if (sp.kind === 'bar') {
+      g.strokeStyle = '#ea580c';
+      g.beginPath(); g.moveTo(sx - 6, sy - 6); g.lineTo(sx + 6, sy + 6); g.moveTo(sx + 6, sy - 6); g.lineTo(sx - 6, sy + 6); g.stroke();
+    } else if (sp.kind === 'kap') {
+      g.strokeStyle = '#dc2626';
+      g.beginPath(); g.moveTo(sx, sy - 7); g.lineTo(sx + 7, sy); g.lineTo(sx, sy + 7); g.lineTo(sx - 7, sy); g.closePath(); g.stroke();
+    }
+    if (sp.label) {
+      g.font = 'bold 10px sans-serif';
+      const tw = g.measureText(sp.label).width + 8;
+      g.fillStyle = dark ? 'rgba(15,23,42,0.9)' : 'rgba(255,255,255,0.92)';
+      g.fillRect(sx + 10, sy - 18, tw, 15);
+      g.fillStyle = '#0f172a';
+      if (dark) g.fillStyle = '#f8fafc';
+      g.fillText(sp.label, sx + 14, sy - 7);
+    }
+    g.restore();
+  }
+
   // Rubber-band preview when drawing a new bar
   if (t2d.tool === 'draw' && t2d.drawFirstNode >= 0 && t2d.drawCursor) {
     const a = t2d.nodes[t2d.drawFirstNode];
@@ -8400,6 +8665,12 @@ function t2dApplyTo3D() {
     cv.setPointerCapture(e.pointerId);
     const rect = cv.getBoundingClientRect();
     const sx = e.clientX - rect.left, sy = e.clientY - rect.top;
+    if (e.button === 2 && t2d.tool === 'draw' && t2d.drawFirstNode >= 0) {
+      t2d.drawFirstNode = -1; t2d.drawCursor = null;
+      t2dUpdateStatus('✏ Zincir çizimi bitirildi · Yeni başlangıç noktasına tıkla veya Esc');
+      t2dDraw();
+      return;
+    }
     if (e.button === 1 || e.button === 2) {
       t2d.drag = { mode: 'pan', sx, sy, cx0: t2d.cam.cx, cy0: t2d.cam.cy };
       cv.style.cursor = 'grabbing';
@@ -8421,33 +8692,69 @@ function t2dApplyTo3D() {
       return;
     }
 
-    // Tool: Draw Bar
-    if (t2d.tool === 'draw') {
-      let nid = hit.nodeId;
-      if (nid < 0) {
-        t2dPushUndo();
-        const pt = t2d.origin.clone().addScaledVector(t2d.uAxis, wu).addScaledVector(t2d.vAxis, wv);
-        nid = t2d.nodes.length;
-        t2d.nodes.push({ id: nid, origPt: pt.clone(), pt: pt.clone(), origU: wu, origV: wv, u: wu, v: wv, isNew: true });
+    // Tool: Split Bar / Insert Manipulable Node on Bar!
+    if (t2d.tool === 'split') {
+      const sn = t2dComputeSnap(sx, sy, rect.width, rect.height, null, false);
+      const targetBar = sn.barId >= 0 ? sn.barId : hit.barId;
+      if (targetBar >= 0) {
+        const b = t2d.bars[targetBar], a = t2d.nodes[b.n1], c = t2d.nodes[b.n2];
+        let su = sn.barId >= 0 ? sn.u : wu, sv = sn.barId >= 0 ? sn.v : wv;
+        // Project strictly onto bar segment
+        const dx = c.u - a.u, dy = c.v - a.v, l2 = dx * dx + dy * dy;
+        const f = l2 > 1e-6 ? Math.max(0.05, Math.min(0.95, ((su - a.u) * dx + (sv - a.v) * dy) / l2)) : 0.5;
+        su = a.u + f * dx; sv = a.v + f * dy;
+        const nid = t2dSplitBarAt(targetBar, su, sv, true);
+        if (nid >= 0) {
+          t2d.selNodes.clear(); t2d.selNodes.add(nid);
+          if (t2d.showFlow) t2dSolveLoadFlow();
+          t2dSyncSelectionTo3D();
+          t2dSetTool('select'); // immediately ready to grab & manipulate the newly inserted node!
+          t2dUpdateStatus(`✂ Çubuk bölündü ve hareketli düğüm eklendi (${(f*Math.hypot(dx,dy)).toFixed(2)} m | ${((1-f)*Math.hypot(dx,dy)).toFixed(2)} m) — şimdi bu noktayı tutup sürükleyebilirsin! (Ctrl+Z: Geri Al)`);
+          t2dDraw();
+        }
+      } else {
+        t2dUpdateStatus('⚠ Bölmek istediğin çubuğun üstüne tıkla (△ Orta Nokta veya × Çubuk Üstü mıknatısı yakalar).');
       }
+      return;
+    }
+
+    // Tool: Draw Bar with Full Magnetic Snaps (Node, Midpoint, Perpendicular, Auto-Split On-Bar, Cladding, Shift-Ortho!)
+    if (t2d.tool === 'draw') {
+      const refNd = t2d.drawFirstNode >= 0 ? t2d.nodes[t2d.drawFirstNode] : null;
+      const sn = t2dComputeSnap(sx, sy, rect.width, rect.height, refNd, e.shiftKey);
+      const resolveSnapNode = (pushHere) => {
+        if (sn.nodeId >= 0) return sn.nodeId;
+        if (sn.barId >= 0) return t2dSplitBarAt(sn.barId, sn.u, sn.v, pushHere);
+        if (pushHere) t2dPushUndo();
+        const pt = t2d.origin.clone().addScaledVector(t2d.uAxis, sn.u).addScaledVector(t2d.vAxis, sn.v);
+        const id = t2d.nodes.length;
+        t2d.nodes.push({ id, origPt: pt.clone(), pt: pt.clone(), origU: sn.u, origV: sn.v, u: sn.u, v: sn.v, isNew: true });
+        return id;
+      };
       if (t2d.drawFirstNode < 0) {
+        const nid = resolveSnapNode(true);
         t2d.drawFirstNode = nid;
-        t2dUpdateStatus('✏ 2. noktaya veya düğüme tıkla (Esc: İptal)');
+        t2d.drawCursor = { u: sn.u, v: sn.v, snapNodeId: nid };
+        t2dUpdateStatus(`✏ 1. nokta kondu (${sn.label || 'Serbest'}) · 2. noktaya tıkla (Shift: 0°/45°/90° · Sağ tık / Esc: Bitir)`);
         t2dDraw();
-      } else if (t2d.drawFirstNode !== nid) {
+      } else {
         t2dPushUndo();
-        const secName = t2dEl('t2d-sec').value || 'O_168x6,3';
-        const sp = t2dSecProps(secName, 0.15);
-        t2d.bars.push({
-          id: t2d.bars.length, n1: t2d.drawFirstNode, n2: nid,
-          color: getGroupDef('ana_orgu').color, sec: secName, layerKey: 'ana_orgu',
-          widthM: Math.max(sp.bW, sp.hD), shapeCode: sp.shapeCode, bW: sp.bW, hD: sp.hD,
-          srcType: 'new', origBarKey: null, skMesh: null, deleted: false
-        });
-        t2d.drawFirstNode = -1;
-        if (t2d.showFlow) t2dSolveLoadFlow();
-        t2dUpdateStatus(`✏ Yeni çubuk (${secName}) eklendi (Ctrl+Z: Geri Al)`);
-        t2dDraw();
+        const nid = resolveSnapNode(false);
+        if (nid >= 0 && nid !== t2d.drawFirstNode) {
+          const secName = (t2dEl('t2d-sec') && t2dEl('t2d-sec').value) || 'O_168x6,3';
+          const sp = t2dSecProps(secName, 0.15);
+          t2d.bars.push({
+            id: t2d.bars.length, n1: t2d.drawFirstNode, n2: nid,
+            color: getGroupDef('ana_orgu').color, sec: secName, layerKey: 'ana_orgu',
+            widthM: Math.max(sp.bW, sp.hD), shapeCode: sp.shapeCode, bW: sp.bW, hD: sp.hD,
+            srcType: 'new', origBarKey: null, skMesh: null, deleted: false
+          });
+          // Continue chain cleanly (right-click or Esc stops chain)
+          t2d.drawFirstNode = nid;
+          if (t2d.showFlow) t2dSolveLoadFlow();
+          t2dUpdateStatus(`✏ Çubuk eklendi (${secName}${sn.barId >= 0 ? ' · çubuk otomatik bölündü' : ''}) · Devam et veya Sağ tık / Esc ile bitir (Ctrl+Z: Geri Al)`);
+          t2dDraw();
+        }
       }
       return;
     }
@@ -8554,12 +8861,23 @@ function t2dApplyTo3D() {
       }
     }
     const hit = t2dHitTest(sx, sy, rect.width, rect.height);
-    if (t2d.tool === 'draw' && t2d.drawFirstNode >= 0) {
-      const sn = hit.nodeId >= 0 ? t2d.nodes[hit.nodeId] : null;
-      t2d.drawCursor = { u: sn ? sn.u : wu, v: sn ? sn.v : wv, snapNodeId: hit.nodeId };
-      t2d.hoverNodeId = hit.nodeId; t2d.hoverBarId = -1;
+    if (t2d.tool === 'draw' || t2d.tool === 'split') {
+      const refNd = (t2d.tool === 'draw' && t2d.drawFirstNode >= 0) ? t2d.nodes[t2d.drawFirstNode] : null;
+      const sn = t2dComputeSnap(sx, sy, rect.width, rect.height, refNd, e.shiftKey);
+      t2d.snapInfo = sn;
+      t2d.hoverNodeId = sn.nodeId;
+      t2d.hoverBarId = sn.barId;
+      if (t2d.tool === 'draw' && t2d.drawFirstNode >= 0) {
+        t2d.drawCursor = { u: sn.u, v: sn.v, snapNodeId: sn.nodeId };
+      }
+      if (t2d.tool === 'split' && sn.barId >= 0) {
+        const b = t2d.bars[sn.barId], a = t2d.nodes[b.n1], c = t2d.nodes[b.n2];
+        const L1 = Math.hypot(sn.u - a.u, sn.v - a.v), L2 = Math.hypot(c.u - sn.u, c.v - sn.v);
+        t2dUpdateStatus(`✂ Bölme noktası (${sn.label}): Sol = ${L1.toFixed(2)} m | Sağ = ${L2.toFixed(2)} m · Tıkla ve düğüm ekle`);
+      }
       t2dDraw(); return;
     }
+    t2d.snapInfo = null;
     if (hit.nodeId !== t2d.hoverNodeId || hit.barId !== t2d.hoverBarId) {
       t2d.hoverNodeId = hit.nodeId; t2d.hoverBarId = hit.barId;
       cv.style.cursor = t2d.tool === 'select' ? ((hit.nodeId >= 0 || hit.barId >= 0) ? 'move' : 'default') : 'crosshair';
