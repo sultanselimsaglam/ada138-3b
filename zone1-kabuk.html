@@ -376,16 +376,25 @@
   <div class="ib-sub" id="ib-role">—</div>
   <div class="ib-sub" id="ib-xyz">—</div>
   <div class="ib-chips" id="ib-chips"></div>
-  <div class="ib-actions">
-    <button class="d-btn match-on" id="ib-match-btn" style="padding:3.5px 7px;font-size:10.6px;" onclick="onInspectMatchBtn()" title="Seçili elemanın kesit ve grubunu alıp diğer elemanlara aktar">🖌 Kesit &amp; Grubu Aktar</button>
-    <button class="d-btn ok" style="padding:3.5px 7px;font-size:10.6px;" onclick="selectNodesOfSelectedBars()" title="Seçili çubuk(lar)ın uç düğümlerini seçip 3B'de doğrudan sürükleyerek veya ΔX/ΔY/ΔZ ile taşı">✥ 3B Taşı</button>
-    <button class="d-btn param-on" style="padding:3.5px 7px;font-size:10.6px;" onclick="open2DFromSelectedBar()" title="Seçili makasın düzleminde 2B kesit penceresi aç ve örgüleri parametrik düzenle">📐 2B Kesit</button>
-    <button class="d-btn between-on" style="padding:3.5px 7px;font-size:10.6px;" onclick="mirrorSelectedAcrossY0()" title="Seçili eleman(lar)ı Y=0 ekseninden karşı yarıya aynala">🪞 Aynala</button>
-    <button class="d-btn del-on" style="padding:3.5px 7px;font-size:10.6px;" onclick="deleteSelectedBars()" title="Seçili eleman(lar)ı sil">✕ Sil</button>
+  <div id="ib-steel-wrap">
+    <div class="ib-actions">
+      <button class="d-btn match-on" id="ib-match-btn" style="padding:3.5px 7px;font-size:10.6px;" onclick="onInspectMatchBtn()" title="Seçili elemanın kesit ve grubunu alıp diğer elemanlara aktar">🖌 Kesit &amp; Grubu Aktar</button>
+      <button class="d-btn ok" style="padding:3.5px 7px;font-size:10.6px;" onclick="selectNodesOfSelectedBars()" title="Seçili çubuk(lar)ın uç düğümlerini seçip 3B'de doğrudan sürükleyerek veya ΔX/ΔY/ΔZ ile taşı">✥ 3B Taşı</button>
+      <button class="d-btn param-on" style="padding:3.5px 7px;font-size:10.6px;" onclick="open2DFromSelectedBar()" title="Seçili makasın düzleminde 2B kesit penceresi aç ve örgüleri parametrik düzenle">📐 2B Kesit</button>
+      <button class="d-btn between-on" style="padding:3.5px 7px;font-size:10.6px;" onclick="mirrorSelectedAcrossY0()" title="Seçili eleman(lar)ı Y=0 ekseninden karşı yarıya aynala">🪞 Aynala</button>
+      <button class="d-btn del-on" style="padding:3.5px 7px;font-size:10.6px;" onclick="deleteSelectedBars()" title="Seçili eleman(lar)ı sil">✕ Sil</button>
+    </div>
+    <div class="ib-actions" style="border-top:none;padding-top:3px;margin-top:3px;">
+      <select class="d-select" id="ib-add-grp" style="padding:3px 5px;font-size:10.5px;max-width:142px;" onchange="addGroupToSelectedFromBox(this.value)"></select>
+      <select class="d-select" id="ib-move-grp" style="padding:3px 5px;font-size:10.5px;max-width:142px;" onchange="moveSelectedToGroupFromBox(this.value)"></select>
+    </div>
   </div>
-  <div class="ib-actions" style="border-top:none;padding-top:3px;margin-top:3px;">
-    <select class="d-select" id="ib-add-grp" style="padding:3px 5px;font-size:10.5px;max-width:142px;" onchange="addGroupToSelectedFromBox(this.value)"></select>
-    <select class="d-select" id="ib-move-grp" style="padding:3px 5px;font-size:10.5px;max-width:142px;" onchange="moveSelectedToGroupFromBox(this.value)"></select>
+  <div id="ib-arch-wrap" style="display:none;">
+    <div class="ib-actions">
+      <button class="d-btn param-on" style="padding:4px 8px;font-size:10.8px;" onclick="hideSelectedArch()" title="Seçili mimari objeleri geçici olarak sakla (Kısayol: H · Ctrl+Z: Geri Al)">👁 Sakla (H)</button>
+      <button class="d-btn del-on" style="padding:4px 8px;font-size:10.8px;" onclick="deleteSelectedArch()" title="Seçili mimari objeleri sil (Kısayol: Del · Ctrl+Z: Geri Al)">✕ Sil (Del)</button>
+      <button class="d-btn" id="ib-unhide-arch-btn" style="padding:4px 8px;font-size:10.8px;" onclick="unhideAllArch()" title="Saklanan tüm mimari objeleri yeniden göster">👁 Saklıları Göster</button>
+    </div>
   </div>
 </div>
 
@@ -895,22 +904,47 @@ const coreEdges = new THREE.LineSegments(new THREE.EdgesGeometry(coreGeo, 24), M
 coreEdges.userData = { layerKey: 'cores', pickable: false };
 coreGrp.add(coreMesh, coreEdges); scene.add(coreGrp);
 
-// Architectural Cladding Layers (from Claude kabuk.json / kabuk/*.bin, SIMETRI coords)
+// Architectural Cladding Layers (split into individual selectable/hideable/deletable architectural pieces!)
 const KAP_KEYS = ['kap_dis', 'kap_on', 'kap_eksen', 'kap_arka'];
-const claddingMeshes = {}; // key -> { pos: Mesh|null, neg: Mesh|null }
-function decodeCladdingWing(pack, mat, layerKey) {
+const KAP_SHORT_TR = { kap_dis: 'Dış Kaplama', kap_on: 'Ön Yüz Kaplama', kap_eksen: 'Yapısal Eksen', kap_arka: 'Arka Yüz Kaplama' };
+const claddingMeshes = {}; // key -> { pos: Group|null, neg: Group|null }
+const allArchPieces = [];
+const selectedArchMeshes = new Set();
+const archSelGlowGrp = new THREE.Group();
+scene.add(archSelGlowGrp);
+const MAT_ARCH_SEL = new THREE.MeshBasicMaterial({ color: 0x06b6d4, transparent: true, opacity: 0.42, side: THREE.DoubleSide, depthTest: true, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2, clippingPlanes: CLIP_PLANES });
+const MAT_ARCH_WIRE = new THREE.MeshBasicMaterial({ color: 0x0284c7, wireframe: true, transparent: true, opacity: 0.55, clippingPlanes: CLIP_PLANES });
+
+function getCladdingPieceMeshes(layerKey, visibleOnly = true) {
+  const cm = claddingMeshes[layerKey];
+  if (!cm) return [];
+  const out = [];
+  for (const grp of [cm.pos, cm.neg]) {
+    if (!grp) continue;
+    if (visibleOnly && !grp.visible) continue;
+    for (const ch of grp.children) {
+      if (!ch.isMesh) continue;
+      if (visibleOnly && (!ch.visible || ch.userData.hiddenByUser || ch.userData.deletedByUser)) continue;
+      out.push(ch);
+    }
+  }
+  return out;
+}
+
+function decodeCladdingWing(pack, mat, layerKey, wingName) {
   if (!pack || !pack.nt) return null;
   const vb = atob(pack.v);
   const vbuf = new ArrayBuffer(vb.length);
   const vu8 = new Uint8Array(vbuf);
   for (let i = 0; i < vb.length; i++) vu8[i] = vb.charCodeAt(i);
   const vq = new Uint16Array(vbuf);
-  const pos = new Float32Array(pack.nv * 3);
+  const nv = pack.nv;
+  const pos = new Float32Array(nv * 3);
   const [x0, y0, z0] = pack.bmin;
   const sx = (pack.bmax[0] - x0) / 65535.0;
   const sy = (pack.bmax[1] - y0) / 65535.0;
   const sz = (pack.bmax[2] - z0) / 65535.0;
-  for (let i = 0; i < pack.nv; i++) {
+  for (let i = 0; i < nv; i++) {
     const k = i * 3;
     pos[k]     = x0 + vq[k]     * sx;
     pos[k + 1] = y0 + vq[k + 1] * sy;
@@ -921,23 +955,81 @@ function decodeCladdingWing(pack, mat, layerKey) {
   const tu8 = new Uint8Array(tbuf);
   for (let i = 0; i < tb.length; i++) tu8[i] = tb.charCodeAt(i);
   const idx = pack.idx32 ? new Uint32Array(tbuf) : new Uint16Array(tbuf);
-  const geo = new THREE.BufferGeometry();
-  geo.setAttribute('position', new THREE.BufferAttribute(pos, 3));
-  geo.setIndex(new THREE.BufferAttribute(idx, 1));
-  geo.computeVertexNormals();
-  const m = new THREE.Mesh(geo, mat);
-  m.userData = { layerKey, pickable: false, cuttable: false };
-  m.visible = false;
-  scene.add(m);
-  return m;
+
+  // Partition into individual disconnected architectural objects via Union-Find!
+  const par = new Int32Array(nv);
+  for (let i = 0; i < nv; i++) par[i] = i;
+  const find = x => { while (par[x] !== x) { par[x] = par[par[x]]; x = par[x]; } return x; };
+  for (let ti = 0; ti < idx.length; ti += 3) {
+    const ra = find(idx[ti]), rb = find(idx[ti + 1]), rc = find(idx[ti + 2]);
+    if (ra !== rb) par[rb] = ra;
+    if (ra !== rc) par[rc] = ra;
+  }
+  const compTris = new Map();
+  for (let ti = 0; ti < idx.length; ti += 3) {
+    const r = find(idx[ti]);
+    let arr = compTris.get(r);
+    if (!arr) { arr = []; compTris.set(r, arr); }
+    arr.push(idx[ti], idx[ti + 1], idx[ti + 2]);
+  }
+
+  const grp = new THREE.Group();
+  grp.userData = { layerKey, wingName, isArchGroup: true };
+  grp.visible = false;
+
+  // Sort components largest-first so piece numbering (#1, #2, ...) is clean & stable
+  const comps = Array.from(compTris.values()).sort((a, b) => b.length - a.length);
+  comps.forEach((triArr, pIdx) => {
+    const vMap = new Map();
+    const subPos = [];
+    const subIdx = new Uint32Array(triArr.length);
+    let zMin = 1e9, zMax = -1e9, cx = 0, cy = 0, cz = 0;
+    for (let i = 0; i < triArr.length; i++) {
+      const oi = triArr[i];
+      let ni = vMap.get(oi);
+      if (ni === undefined) {
+        ni = subPos.length / 3;
+        vMap.set(oi, ni);
+        const vx = pos[oi * 3], vy = pos[oi * 3 + 1], vz = pos[oi * 3 + 2];
+        subPos.push(vx, vy, vz);
+        if (vz < zMin) zMin = vz;
+        if (vz > zMax) zMax = vz;
+        cx += vx; cy += vy; cz += vz;
+      }
+      subIdx[i] = ni;
+    }
+    const nVerts = subPos.length / 3;
+    const geo = new THREE.BufferGeometry();
+    geo.setAttribute('position', new THREE.Float32BufferAttribute(subPos, 3));
+    geo.setIndex(new THREE.BufferAttribute(nVerts <= 65535 ? new Uint16Array(subIdx) : subIdx, 1));
+    geo.computeVertexNormals();
+    const m = new THREE.Mesh(geo, mat);
+    m.userData = {
+      layerKey, wingName, pieceIdx: pIdx,
+      archId: `${layerKey}_${wingName}_${pIdx}`,
+      archLabel: `${KAP_SHORT_TR[layerKey] || layerKey} · ${wingName === 'pos' ? '+Y' : '-Y'} #${pIdx + 1}`,
+      triCount: triArr.length / 3,
+      zMin, zMax,
+      center: new THREE.Vector3(cx / Math.max(1, nVerts), cy / Math.max(1, nVerts), cz / Math.max(1, nVerts)),
+      pickable: false,
+      archPickable: true,
+      cuttable: false,
+      hiddenByUser: false,
+      deletedByUser: false
+    };
+    grp.add(m);
+    allArchPieces.push(m);
+  });
+  scene.add(grp);
+  return grp;
 }
 if (DATA.cladding_b64) {
   for (const k of KAP_KEYS) {
     const rec = DATA.cladding_b64[k];
     if (!rec) continue;
     claddingMeshes[k] = {
-      pos: decodeCladdingWing(rec.pos, MATS[k], k),
-      neg: decodeCladdingWing(rec.neg, MATS[k], k),
+      pos: decodeCladdingWing(rec.pos, MATS[k], k, 'pos'),
+      neg: decodeCladdingWing(rec.neg, MATS[k], k, 'neg'),
     };
   }
 }
@@ -1335,7 +1427,7 @@ function renderGroupListUI() {
         </span>
         <span class="cat-cnt" id="catcnt-${cat.id}">${onCnt}/${items.length}</span>
       </div>
-      <div class="cat-body">${rows}</div>
+      <div class="cat-body">${rows}${cat.id === 'mimari' ? '<div id="arch-restore-bar" style="display:none;padding:4px 2px 2px;gap:4px;flex-wrap:wrap;"></div>' : ''}</div>
     </div>`);
   }
   document.getElementById('grp-list').innerHTML = htmlParts.join('');
@@ -1473,9 +1565,16 @@ function applyLayers(rebuildMatrices = false) {
     const cm = claddingMeshes[k];
     if (!cm) continue;
     const vis = !!grpVis[k];
-    if (cm.pos) cm.pos.visible = vis && (wingFilter !== 'neg');
-    if (cm.neg) cm.neg.visible = vis && (wingFilter !== 'pos');
+    if (cm.pos) {
+      cm.pos.visible = vis && (wingFilter !== 'neg');
+      for (const ch of cm.pos.children) ch.visible = !ch.userData.hiddenByUser && !ch.userData.deletedByUser;
+    }
+    if (cm.neg) {
+      cm.neg.visible = vis && (wingFilter !== 'pos');
+      for (const ch of cm.neg.children) ch.visible = !ch.userData.hiddenByUser && !ch.userData.deletedByUser;
+    }
   }
+  if (typeof updateArchRestoreBar === 'function') updateArchRestoreBar();
   for (const k of IFC_BA_KEYS) {
     const bm = ifcBaMeshes[k];
     if (!bm) continue;
@@ -1943,11 +2042,10 @@ function updateCutOverlays() {
     for (const k of KAP_KEYS) {
       if (!grpVis[k]) continue;
       if (MATS[k] && MATS[k].opacity <= 0.01) continue;
-      const cm = claddingMeshes[k];
-      if (!cm) continue;
+      const pieceMeshes = getCladdingPieceMeshes(k, true);
+      if (!pieceMeshes.length) continue;
       const kapSegs = [];
-      for (const m of [cm.pos, cm.neg]) {
-        if (!m || !m.visible) continue;
+      for (const m of pieceMeshes) {
         const posAttr = m.geometry.getAttribute('position');
         const idxAttr = m.geometry.getIndex();
         if (!posAttr || !idxAttr) continue;
@@ -2550,9 +2648,127 @@ function renderGlowInto(grp, segs, axisHex, haloHex, coreOp = 0.96, haloOp = 0.2
 }
 function clearHoverGlow() { renderGlowInto(hoverGlowGrp, [], 0, 0); }
 function clearMatchSrcGlow() { renderGlowInto(matchSrcGlowGrp, [], 0, 0); }
+function renderArchSelGlow() {
+  while (archSelGlowGrp.children.length) archSelGlowGrp.remove(archSelGlowGrp.children[0]);
+  for (const m of selectedArchMeshes) {
+    if (!m || !m.geometry || m.userData.hiddenByUser || m.userData.deletedByUser) continue;
+    const g1 = new THREE.Mesh(m.geometry, MAT_ARCH_SEL);
+    const g2 = new THREE.Mesh(m.geometry, MAT_ARCH_WIRE);
+    g1.renderOrder = 80; g2.renderOrder = 81;
+    archSelGlowGrp.add(g1, g2);
+  }
+}
+function updateArchRestoreBar() {
+  const bar = document.getElementById('arch-restore-bar');
+  const hidCnt = allArchPieces.filter(m => m.userData.hiddenByUser && !m.userData.deletedByUser).length;
+  const delCnt = allArchPieces.filter(m => m.userData.deletedByUser).length;
+  const ibBtn = document.getElementById('ib-unhide-arch-btn');
+  if (ibBtn) {
+    ibBtn.style.display = hidCnt > 0 ? 'inline-flex' : 'none';
+    ibBtn.textContent = `👁 Saklıları Göster (${hidCnt})`;
+  }
+  if (!bar) return;
+  if (!hidCnt && !delCnt) { bar.style.display = 'none'; bar.innerHTML = ''; return; }
+  bar.style.display = 'flex';
+  bar.innerHTML =
+    (hidCnt ? `<button class="pill" style="font-size:10.3px;padding:2px 7px;border-color:#0284c7;color:#0284c7;" onclick="unhideAllArch()">👁 Saklıları Göster (${hidCnt})</button>` : '') +
+    (delCnt ? `<button class="pill" style="font-size:10.3px;padding:2px 7px;border-color:#dc2626;color:#dc2626;" onclick="restoreDeletedArch()">↺ Silinenleri Geri Al (${delCnt})</button>` : '');
+}
+function refreshArchInspectBox() {
+  // Drop hidden/deleted items from selection
+  for (const m of Array.from(selectedArchMeshes)) {
+    if (!m || m.userData.hiddenByUser || m.userData.deletedByUser) selectedArchMeshes.delete(m);
+  }
+  renderArchSelGlow();
+  const box = document.getElementById('inspect-box');
+  if (!selectedArchMeshes.size) {
+    if (!selectedSpecs.length && box) box.style.display = 'none';
+    return;
+  }
+  const sw = document.getElementById('ib-steel-wrap'); if (sw) sw.style.display = 'none';
+  const aw = document.getElementById('ib-arch-wrap'); if (aw) aw.style.display = 'block';
+  const arr = Array.from(selectedArchMeshes);
+  let totTris = 0, zMin = 1e9, zMax = -1e9;
+  const layers = new Set();
+  for (const m of arr) {
+    totTris += m.userData.triCount || 0;
+    if (m.userData.zMin < zMin) zMin = m.userData.zMin;
+    if (m.userData.zMax > zMax) zMax = m.userData.zMax;
+    layers.add(m.userData.layerKey);
+  }
+  if (arr.length === 1) {
+    const u = arr[0].userData;
+    document.getElementById('ib-sec').textContent = `🏛 ${u.archLabel}`;
+    document.getElementById('ib-dim').textContent = `Mimari Kaplama Objesi · ${Math.round(totTris).toLocaleString('tr-TR')} üçgen`;
+    document.getElementById('ib-role').textContent = `Kot Z: ${zMin >= 0 ? '+' : ''}${zMin.toFixed(1)} → ${zMax >= 0 ? '+' : ''}${zMax.toFixed(1)} m · (Başka parçaya tıklayarak çoklu seç)`;
+    document.getElementById('ib-xyz').textContent = `H: Sakla · Delete: Sil · Ctrl+Z: Geri Al · Esc: Temizle`;
+  } else {
+    document.getElementById('ib-sec').textContent = `🏛 ${arr.length} Mimari Obje Seçili`;
+    document.getElementById('ib-dim').textContent = `Toplam ${Math.round(totTris).toLocaleString('tr-TR')} üçgen`;
+    document.getElementById('ib-role').textContent = `Kot Z: ${zMin >= 0 ? '+' : ''}${zMin.toFixed(1)} → ${zMax >= 0 ? '+' : ''}${zMax.toFixed(1)} m`;
+    document.getElementById('ib-xyz').textContent = `H: Sakla · Delete: Sil · Ctrl+Z: Geri Al`;
+  }
+  const chipsEl = document.getElementById('ib-chips');
+  if (chipsEl) {
+    chipsEl.innerHTML = Array.from(layers).map(lk => {
+      const gd = getGroupDef(lk);
+      return `<span class="ib-chip"><span class="swatch" style="background:${gd.color};width:8px;height:8px;"></span>${gd.label}</span>`;
+    }).join('');
+  }
+  updateArchRestoreBar();
+  if (box) box.style.display = 'block';
+}
+function hideSelectedArch() {
+  if (!selectedArchMeshes.size) return;
+  const objs = Array.from(selectedArchMeshes);
+  for (const m of objs) { m.userData.hiddenByUser = true; m.visible = false; }
+  sketchItems.push({ type: 'hide_arch', targetObjs: objs, count: objs.length, sec: `${objs.length} mimari obje`, role: 'Mimari Sakla', objs: [] });
+  selectedArchMeshes.clear();
+  renderArchSelGlow();
+  const box = document.getElementById('inspect-box'); if (box) box.style.display = 'none';
+  updateArchRestoreBar();
+  if (makaslar.length) scheduleCutOverlayUpdate();
+  if (typeof t2d !== 'undefined' && t2d.open) { t2dExtractSlice(); t2dDraw(); }
+  showBanner(`👁 ${objs.length} mimari obje saklandı · Geri getirmek için Ctrl+Z veya "Saklıları Göster"`);
+}
+function deleteSelectedArch() {
+  if (!selectedArchMeshes.size) return;
+  const objs = Array.from(selectedArchMeshes);
+  for (const m of objs) { m.userData.deletedByUser = true; m.visible = false; }
+  sketchItems.push({ type: 'del_arch', targetObjs: objs, count: objs.length, sec: `${objs.length} mimari obje`, role: 'Mimari Sil', objs: [] });
+  selectedArchMeshes.clear();
+  renderArchSelGlow();
+  const box = document.getElementById('inspect-box'); if (box) box.style.display = 'none';
+  updateArchRestoreBar();
+  if (makaslar.length) scheduleCutOverlayUpdate();
+  if (typeof t2d !== 'undefined' && t2d.open) { t2dExtractSlice(); t2dDraw(); }
+  showBanner(`✕ ${objs.length} mimari obje silindi · Geri Al: Ctrl+Z`);
+}
+function unhideAllArch() {
+  let n = 0;
+  for (const m of allArchPieces) {
+    if (m.userData.hiddenByUser) { m.userData.hiddenByUser = false; n++; }
+  }
+  applyLayers(false);
+  if (makaslar.length) scheduleCutOverlayUpdate();
+  if (typeof t2d !== 'undefined' && t2d.open) { t2dExtractSlice(); t2dDraw(); }
+  showBanner(`👁 ${n} saklı mimari obje yeniden gösterildi!`);
+}
+function restoreDeletedArch() {
+  let n = 0;
+  for (const m of allArchPieces) {
+    if (m.userData.deletedByUser) { m.userData.deletedByUser = false; n++; }
+  }
+  applyLayers(false);
+  if (makaslar.length) scheduleCutOverlayUpdate();
+  if (typeof t2d !== 'undefined' && t2d.open) { t2dExtractSlice(); t2dDraw(); }
+  showBanner(`↺ ${n} silinen mimari obje geri yüklendi!`);
+}
 function clearSelectionGlow() {
   selectedSpecs = [];
+  selectedArchMeshes.clear();
   renderGlowInto(selectGlowGrp, [], 0, 0);
+  renderArchSelGlow();
   const box = document.getElementById('inspect-box');
   if (box) box.style.display = 'none';
 }
@@ -3411,9 +3627,12 @@ function refreshSelectedInspectBox() {
   selectedSpecs = refreshed;
   if (!selectedSpecs.length) {
     renderGlowInto(selectGlowGrp, [], 0, 0);
+    if (selectedArchMeshes.size) { refreshArchInspectBox(); return; }
     box.style.display = 'none';
     return;
   }
+  const sw = document.getElementById('ib-steel-wrap'); if (sw) sw.style.display = 'block';
+  const aw = document.getElementById('ib-arch-wrap'); if (aw) aw.style.display = 'none';
 
   const N = selectedSpecs.length;
   const grpCounts = new Map();
@@ -5608,6 +5827,14 @@ function undoDraw() {
       }
     } else if ((last.type === 'del_sketch' || last.type === 'del') && last.targetObjs) {
       for (const o of last.targetObjs) { o.userData.deletedByUser = false; o.visible = true; }
+    } else if (last.type === 'hide_arch' && last.targetObjs) {
+      for (const o of last.targetObjs) { o.userData.hiddenByUser = false; o.visible = true; }
+      updateArchRestoreBar();
+      if (makaslar.length) scheduleCutOverlayUpdate();
+    } else if (last.type === 'del_arch' && last.targetObjs) {
+      for (const o of last.targetObjs) { o.userData.deletedByUser = false; o.visible = true; }
+      updateArchRestoreBar();
+      if (makaslar.length) scheduleCutOverlayUpdate();
     } else if (last.type === 'sym_sync') {
       if (last.hiddenSketchObjs) {
         for (const ho of last.hiddenSketchObjs) { ho.userData.deletedByUser = false; ho.visible = true; }
@@ -6231,18 +6458,49 @@ function computeMakasAxisFromHit(hit) {
 const SHAPE_TR = ['Boru', 'I / H Profil', 'Kutu (RHS/SHS)'];
 const ROLE_TR  = ['Kabuk Ana Meridyen / V-Kolon', 'Kabuk Çevre Kemeri', 'Kabuk Yatay Halkası', 'Kabuk Çaprazı', 'Bağlantı Elemanı', 'Ana Makas', 'Tali Makas', 'Çelik Kolon / Kiriş', 'Mevcut T9 Kabuk', 'Kompozit Döşeme Çevre Kirişi', 'Referans'];
 
+function raycastArch(e) {
+  const rect = dom.getBoundingClientRect();
+  const mouse = new THREE.Vector2(((e.clientX - rect.left) / rect.width) * 2 - 1, -((e.clientY - rect.top) / rect.height) * 2 + 1);
+  raycaster.setFromCamera(mouse, activeCam);
+  const objs = [];
+  for (const k of KAP_KEYS) {
+    if (!grpVis[k]) continue;
+    for (const m of getCladdingPieceMeshes(k, true)) objs.push(m);
+  }
+  if (!objs.length) return [];
+  const raw = raycaster.intersectObjects(objs, false);
+  if (!CLIP_PLANES.length) return raw;
+  return raw.filter(h => !CLIP_PLANES.some(pl => pl.distanceToPoint(h.point) < -0.03));
+}
 function inspectClick(e) {
-  const hits = raycastVisible(e, true);
-  if (!hits.length) {
+  const steelHits = raycastVisible(e, true);
+  const archHits = raycastArch(e);
+  const sDist = steelHits.length ? steelHits[0].distance : Infinity;
+  const aDist = archHits.length ? archHits[0].distance : Infinity;
+
+  // Pick architectural piece if clicked directly (and closer than any steel bar behind it!)
+  if (aDist < Infinity && aDist < sDist) {
+    const m = archHits[0].object;
+    // Clear steel selection when switching to arch selection
+    if (selectedSpecs.length) { selectedSpecs = []; renderGlowInto(selectGlowGrp, [], 0, 0); }
+    if (selectedArchMeshes.has(m)) selectedArchMeshes.delete(m);
+    else selectedArchMeshes.add(m);
+    refreshArchInspectBox();
+    return;
+  }
+
+  if (!steelHits.length) {
     if (!e.ctrlKey && !e.shiftKey) clearSelectionGlow();
     return;
   }
-  const spec = extractHitBarSpec(hits[0]);
+  const spec = extractHitBarSpec(steelHits[0]);
   if (!spec) {
     if (!e.ctrlKey && !e.shiftKey) clearSelectionGlow();
     return;
   }
-  // SAP2000-style effortless click-to-toggle multi-select: clicking bars accumulates selection; clicking an already selected bar deselects it!
+  // Clear arch selection when selecting steel bars
+  if (selectedArchMeshes.size) { selectedArchMeshes.clear(); renderArchSelGlow(); }
+  // SAP2000-style effortless click-to-toggle multi-select
   const idx = selectedSpecs.findIndex(s => s.selKey === spec.selKey);
   if (idx >= 0) {
     selectedSpecs.splice(idx, 1);
@@ -6667,7 +6925,21 @@ dom.addEventListener('pointerup', e => {
   if (drawAcik) {
     if (drawTool === 'select') { inspectClick(e); return; }
     if (drawTool === 'mirror' && !mirror2PtMode) { inspectClick(e); return; }
-    if (drawTool === 'del') { deleteExistingMeridianOrBar(e); return; }
+    if (drawTool === 'del') {
+      const sh = raycastVisible(e, true), ah = raycastArch(e);
+      if (ah.length && (!sh.length || ah[0].distance < sh[0].distance)) {
+        const m = ah[0].object;
+        m.userData.deletedByUser = true; m.visible = false;
+        selectedArchMeshes.delete(m); renderArchSelGlow();
+        sketchItems.push({ type: 'del_arch', targetObjs: [m], count: 1, sec: m.userData.archLabel, role: 'Mimari Sil', objs: [] });
+        updateArchRestoreBar();
+        if (makaslar.length) scheduleCutOverlayUpdate();
+        if (typeof t2d !== 'undefined' && t2d.open) { t2dExtractSlice(); t2dDraw(); }
+        showBanner(`✕ "${m.userData.archLabel}" silindi · Geri Al: Ctrl+Z`);
+        return;
+      }
+      deleteExistingMeridianOrBar(e); return;
+    }
     if (drawTool === 'match') { matchPropsAtEvent(e); return; }
     if (drawTool === 'assign') { assignGroupAtEvent(e); return; }
     if (drawTool === 'weave') { toggleWeaveSelection(e); return; }
@@ -6940,8 +7212,14 @@ window.addEventListener('keydown', e => {
     if (nodeMoveMode) { setNodeMoveMode(false); return; }
     if (drawAcik) { setDrawMode(false); return; }
     if (selectedNodes.length) { clearSelectedNodes(); return; }
-    if (selectedSpecs.length) { clearSelectionGlow(); return; }
+    if (selectedSpecs.length || selectedArchMeshes.size) { clearSelectionGlow(); return; }
     if (makaslar.length) { clearAllMakas(); return; }
+  }
+  if (k === 'h' && selectedArchMeshes.size) {
+    e.preventDefault(); hideSelectedArch(); return;
+  }
+  if ((k === 'delete' || k === 'backspace') && selectedArchMeshes.size) {
+    e.preventDefault(); deleteSelectedArch(); return;
   }
   if ((k === 'delete' || k === 'backspace') && !drawAcik && selectedSpecs.length) {
     e.preventDefault(); deleteSelectedBars(); return;
@@ -8027,10 +8305,10 @@ function t2dExtractSlice() {
   for (const k of KAP_KEYS) {
     const cm = claddingMeshes[k], segs = [];
     if (cm) {
-      for (const m of [cm.pos, cm.neg]) {
-        if (!m) continue;
-        if (m === cm.pos && wingFilter === 'neg') continue;
-        if (m === cm.neg && wingFilter === 'pos') continue;
+      const pieceList = [];
+      if (cm.pos && wingFilter !== 'neg') for (const ch of cm.pos.children) if (!ch.userData.hiddenByUser && !ch.userData.deletedByUser) pieceList.push(ch);
+      if (cm.neg && wingFilter !== 'pos') for (const ch of cm.neg.children) if (!ch.userData.hiddenByUser && !ch.userData.deletedByUser) pieceList.push(ch);
+      for (const m of pieceList) {
         const posAttr = m.geometry.getAttribute('position'), idxAttr = m.geometry.getIndex();
         if (!posAttr || !idxAttr) continue;
         const pArr = posAttr.array, iArr = idxAttr.array, nv = posAttr.count;
